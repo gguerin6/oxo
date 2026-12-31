@@ -120,7 +120,6 @@ class Envol {
   objectif() {
     const c = this.c, S = this.S, J = G.J, v = this.vol; if (v) { const a = this.anneaux[v.i], p = v.i || J.y > this.anneaux[0].y - 3 ? a : this.col; return { t: 'Le grand vol', s: v.i ? `Anneau ${v.i + 1} sur ${this.anneaux.length}. ${Math.floor(v.t)} s` : 'Monte dans la grande bouffée, puis vise le premier anneau', p: { x: p.x, y: p.y + (p === a ? 0 : 3), z: p.z } }; }
     if (c.chef === c.reine && c.chef) { const R = c.reine; return { t: 'La Reine Gloutonne', s: R.exp ? 'Son cœur est ouvert : tire !' : R.etat === 'gobe' ? 'Tire dans sa bouche pour la gaver' : 'Renvoie ses pépins d’un coup de queue', p: null }; }
-    if (c.reine && S.etape >= 2 && !S.reine && somme(S.bulbes) > 2 && (!S.ancien && !S.vannes.jardin || Math.hypot(J.x + 150, J.z + 20) < 70 && S.etape !== 3)) { const Z = c.zone('clairiere'); if (S.etape === 2 && S.vannes.jardin && !S.vannes.buanderie && Math.hypot(J.x + 150, J.z + 20) > 70) return null; if (Z) return Math.hypot(J.x + 150, J.z + 20) > 90 ? null : { t: 'La Reine Gloutonne', s: S.camps.clairiere ? 'Elle s’est réveillée : rejoins la clairière' : 'Nettoie la clairière pour la faire sortir', p: { x: Z.x, y: Z.h + 4, z: Z.z } }; }
     return null;
   }
   mini(pt) { if (!this.S.planeur) return; for (const n of this.nids) if (!this.S.pepins[n.id]) pt(n.x, n.z, 5, '#ffe25a'); if (this.vol) this.anneaux.forEach((a, i) => i >= this.vol.i && pt(a.x, a.z, i === this.vol.i ? 7 : 4, i === this.vol.i ? '#ffc21f' : '#ff8fa3')); }

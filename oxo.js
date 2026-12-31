@@ -6,13 +6,13 @@
     let x; do x = choix(L); while (L.length > 1 && x === der[k]); der[k] = x; cd[k] = t + repos; libre = t + 4.5; calme = 0; G.dernierDit = x; return Son.parole(x, 'Oxo', null, .72);
   }
   const compte = o => { let n = 0; for (const k in o || {}) if (o[k]) n++; return n; };
-  const etat = () => { const J = G.J, c = G.carte, S = c && c.S; return { lieu: c ? 'mer' : 'arene' + G.epreuve, pv: J.pv, mort: !!J.mort, combo: G.combo, rail: J.rail ? (J.rail.savon ? 2 : 1) : 0, chef: !!(c && c.chef), cap: compte({ a: S && S.capitaine, b: S && S.reine }), crev: compte(S && S.crevettes), fin: !!G.finVague }; };
+  const etat = () => { const J = G.J, c = G.carte, S = c && c.S; return { lieu: c ? 'mer' : 'arene' + G.epreuve, pv: J.pv, mort: !!J.mort, combo: G.combo, rail: J.rail ? (J.rail.savon ? 2 : 1) : 0, chef: !!(c && c.chef), cap: compte({ a: S && S.capitaine, b: S && S.reine, c: S && S.essoreuse, d: S && S.major, e: S && S.mousseline }), crev: compte(S && S.crevettes), fin: !!G.finVague }; };
   function tic(dt) {
     t += dt; const J = G.J, N = etat(), A = P; P = N; if (!A || A.lieu !== N.lieu) { if (!G.carte) dit(G.ep && G.ep.boss ? 'boss' : 'entree', .85, 20); return; }
     if (N.mort && !A.mort) { dit('mort', 1, 3); return; } if (!N.mort && A.mort) { cd = {}; dit('renait', 1, 5); return; } if (N.mort) return;
     const bas = J.pvMax * .28, perte = A.pv - N.pv; if (perte > 0) { if (N.pv < bas && A.pv >= bas) dit('faible', 1, 22); else if (perte > 3) dit('aie', .5, 7); } else if (perte < -14 && A.pv < J.pvMax * .55) dit('soin', .4, 25);
     if (N.combo > A.combo) { if (N.combo === 5 || N.combo === 10 || N.combo === 20) dit('combo', .9, 14); else dit('abat', .2, 9); }
-    if (N.rail && !A.rail) dit(N.rail === 2 ? 'savon' : 'glisse', .75, 16); if (N.chef && !A.chef) dit('boss'); if (N.cap > A.cap) dit('gagne'); if (N.crev > A.crev) dit('crevette');
+    if (N.rail && !A.rail) dit(N.rail === 2 ? J.rail && J.rail.canard ? 'colvertine' : 'savon' : J.rail && J.rail.grap ? 'grappin' : 'glisse', .75, 16); if (N.chef && !A.chef) dit('boss'); if (N.cap > A.cap) dit('gagne'); if (N.crev > A.crev) dit('crevette');
     if (N.fin && !A.fin) dit(G.ep && G.ep.boss ? 'gagne' : 'vague', .9, 5);
     if (Math.hypot(J.vx, J.vz) > 1 || J.rail || C.tir || (G.carte && G.carte.dial) || G.M.length) calme = 0; else if ((calme += dt) > 38) { calme = 0; dit('attend', 1, 70); }
   }

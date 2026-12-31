@@ -1,6 +1,6 @@
 // Le monde ouvert : relief en vrais triangles, îles rendues par secteurs, mer, grands tuyaux, lampions, carte.
-const MER = -1.2, LIEUX = { port: ['monde_port', 0, 0], jardin: ['monde_jardin', -150, -20], buanderie: ['monde_buanderie', 150, -20], phare: ['monde_phare', 0, -190], canards: ['monde_canards', 90, 105], mousse: ['monde_mousse', -85, -115], horizon: ['horizon', 0, 0] };
-const SOLS = { monde_port: 'dalle', monde_jardin: 'galet', monde_buanderie: 'carreau', monde_phare: 'planche', monde_canards: 'planche', monde_mousse: 'hexa' };
+const MER = -1.2, LIEUX = { port: ['monde_port', 0, 0], jardin: ['monde_jardin', -150, -20], buanderie: ['monde_buanderie', 150, -20], phare: ['monde_phare', 0, -190], canards: ['monde_canards', 90, 105], mousse: ['monde_mousse', -85, -115], arene: ['monde_arene', -34, 150], horizon: ['horizon', 0, 0] };
+const SOLS = { monde_port: 'dalle', monde_jardin: 'galet', monde_buanderie: 'carreau', monde_phare: 'planche', monde_canards: 'planche', monde_mousse: 'hexa', monde_arene: 'carreau' };
 const OPT_ILE = { lis: .16, grain: 2, env: .75, teinte: .78 };
 
 // ---------- relief : grille de 2 m, sol, murs, rayons ----------
