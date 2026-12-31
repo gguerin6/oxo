@@ -1,7 +1,7 @@
 // Oxo : déplacement, caméra, visée, animation par calques.
 const RAY_SOL = 25.2, PLATES = [0, 1, 2, 3].map(i => ({ x: 17 * Math.cos(i * PI / 2), z: -17 * Math.sin(i * PI / 2), r: 4, h: 2.2 })), PYLONES = [0, 1, 2, 3].map(i => ({ x: 12 * Math.cos(PI / 4 + i * PI / 2), z: -12 * Math.sin(PI / 4 + i * PI / 2), r: 1.15, h: 5 })), TREMPLINS = [0, 1, 2, 3].map(i => ({ x: 11.2 * Math.cos(i * PI / 2), z: -11.2 * Math.sin(i * PI / 2), t: 9 })), PORTES = [0, 1, 2, 3].map(i => { const a = PI / 4 + i * PI / 2; return { x: Math.cos(a) * 26, z: -Math.sin(a) * 26, ux: -Math.cos(a), uz: Math.sin(a), t: 0, ouvre: 0 }; });
 const G = { M: [], P: [], cibles: [], etat: 'titre', trou: false, dtJeu: 0, ralenti: 0, gel: 0, secousse: 0 }; // état partagé
-const bruit = (nom, x, z, vol = 1, ton = 1) => { if (G.carte && nom.startsWith('foule')) return; let pan = 0, v = vol; if (x !== undefined && x !== null && G.J) { const J = G.J, dx = x - J.x, dz = z - J.z, d = Math.hypot(dx, dz), c = Math.cos(J.cy), s = Math.sin(J.cy); pan = d > .5 ? borne((-dx * c + dz * s) / d, -1, 1) * borne(d / 8) * .75 : 0; v *= 1 / (1 + (d / 13) ** 2); } Son.joue(nom, { vol: v, pan, ton }); };
+const bruit = (nom, x, z, vol = 1, ton = 1) => { if (G.carte && nom.startsWith('foule')) return; if (G.oxo) G.oxo.entend(nom); let pan = 0, v = vol; if (x !== undefined && x !== null && G.J) { const J = G.J, dx = x - J.x, dz = z - J.z, d = Math.hypot(dx, dz), c = Math.cos(J.cy), s = Math.sin(J.cy); pan = d > .5 ? borne((-dx * c + dz * s) / d, -1, 1) * borne(d / 8) * .75 : 0; v *= 1 / (1 + (d / 13) ** 2); } Son.joue(nom, { vol: v, pan, ton }); };
 const octo = (dx, dz) => { let m = 0; for (let i = 0; i < 4; i++) { const a = PI / 8 + i * PI / 4; m = Math.max(m, Math.abs(dx * Math.cos(a) + dz * Math.sin(a))); } return m; };
 const solY = (x, z, y = 99) => { if (G.carte) return G.carte.solY(x, z, y); for (const p of PLATES) if (y > p.h - .45 && Math.hypot(x - p.x, z - p.z) < 3.95) return p.h; return 0; };
 function heurte(o, ray, y) { // repousse hors des obstacles ; renvoie la normale touchée
@@ -54,6 +54,7 @@ class Heros {
       if (J.dash > 0) a.calque('esquive', 1 - J.dash / .40, 1); if (J.coup > 0) a.calque('coup', J.coup / .46, borne(J.coup * 16) * borne((.46 - J.coup) * 12)); if (J.touche > 0) a.calque('touche', 1 - J.touche, .8 * J.touche, J.haut);
       if (J.dash <= 0) { a.tourne('bassin', 0, J.han, 0); a.tourne('torse', 0, -J.han, 0); if (J.coup <= 0) { a.tourne('torse', -J.cp * .45, 0, 0); a.tourne('tete', -J.cp * .4, 0, 0); } }
     }
+    const bo = Son.bouche ? Son.bouche() : 0; J.bo = Math.max(bo, (J.bo || 0) - dt * 6); if (J.bo > .02) a.tourne('machoire', J.bo * .5, 0, 0);
     // branchies et queue : ressorts entraînés par le mouvement
     const s = Math.sin(J.yaw), c = Math.cos(J.yaw), lx = J.vx * c - J.vz * s, lz = J.vx * s + J.vz * c, dyaw = angDiff(J.yaw, J.yawP === undefined ? J.yaw : J.yawP) / Math.max(dt, .001); J.yawP = J.yaw; for (const r of J.ressorts) { const q = r.q, cz = borne(-lx * .03 - dyaw * .05, -.6, .6) * q, cx = borne(-lz * .02 + J.vy * .025, -.5, .5) * q * (r.n[0] === 'q' ? .6 : .7); r.vx += ((cx - r.x) * 150 - r.vx * 11) * dt; r.vz += ((cz - r.z) * 150 - r.vz * 11) * dt; r.x += r.vx * dt; r.z += r.vz * dt; if (r.n[0] === 'q') a.tourne(r.n, r.x, r.z * 1.2, 0); else a.tourne(r.n, r.x, r.z, 0); }
     if (T % 3.7 < .13) { a.tourne('paupiere.G', 0, 0, 0); } J.ouvre = mains; a.fk(); if (J.rail && J.rail.savon) _e.set(J.rail.tang, J.yaw, J.rail.roul, 'YXZ'); else _e.set(0, J.yaw, 0, 'XYZ'); a.M.compose(_p.set(J.x, J.y, J.z), _q.setFromEuler(_e), _s.set(1, 1, 1));
@@ -62,6 +63,6 @@ class Heros {
       if (mains) { const g = p.clone(), ap = new V3().fromArray((A.mod.points.appui || { p: [0, -.05, .35] }).p).multiplyScalar(1.18).applyQuaternion(q).add(p); const orient = b => { const o = J.mod.os[J.mod.id[b]], d = new V3().fromArray(o.q).sub(new V3().fromArray(o.t)).normalize(); return q.clone().multiply(new Qt().setFromUnitVectors(d, new V3(0, .15, 1).normalize())); }; a.ik('bras.D', 'avant.D', 'main.D', g.clone().add(new V3(0, 0, -.06).applyQuaternion(q)), new V3(-.7, -.75, -.5), orient('main.D')); a.ik('bras.G', 'avant.G', 'main.G', ap, new V3(.75, -.8, .1), orient('main.G')); a.fk(); W = new M4().compose(p, q, new V3(1.18, 1.18, 1.18)); }
       else { const b = J.mod.id['main.D'], o = J.mod.os[b]; a.mos(b, W = new M4()); W.multiply(new M4().makeTranslation(...o.q)); W.multiply(new M4().makeRotationX(1.0)); }
       A.M.multiplyMatrices(a.M, W); }
-    const cl = J.inv > 0 && J.dash <= 0 && !J.mort && Math.sin(T * 60) > .2; a.dessine({ flash: cl ? .5 : J.cafe > 0 ? .12 + .08 * Math.sin(T * 14) : 0, coul: cl ? [1.4, .5, .4] : [1.6, .7, .2] });
+    const cl = J.touche > 0 && !J.mort && Math.sin(T * 40) > .2; a.dessine({ flash: cl ? .5 : J.cafe > 0 ? .12 + .08 * Math.sin(T * 14) : 0, coul: cl ? [1.4, .5, .4] : [1.6, .7, .2] });
   }
 }

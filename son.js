@@ -1,4 +1,4 @@
-/* La Cuve — moteur sonore (WebAudio, script classique). Données : sons.js (window.SONS, window.SONS_INFO).
+/* Oxo — moteur sonore (WebAudio, script classique). Données : sons.js (window.SONS, window.SONS_INFO).
    Son.init() sur un clic, puis Son.joue / boucle / musique / battement / etouffe / bascule / volume. Rien ici ne lève d'erreur si l'audio manque. */
 (function () {
   'use strict';
@@ -124,11 +124,12 @@
     } catch (e) { return false; }
   }
   // ------------------------------------------------------------------ répliques parlées (window.VOIX : texte -> mp3 en base64)
-  var TON = { 'Mémé Bulot': 1, 'Pincette': 1.12, 'Turbo': 1.14, 'Vermicelle': 1.1, 'Loulotte': 1.03, 'Gaspard': .94, 'Goulot': .9, 'Pschitt': 1.22, 'Tartelette': 1.2, 'Gobi': 1.2, 'Rouli': 1.14, 'Madame Écume': 1.06, 'Bidule': 1.24, 'Oxo': 1.2 }, dite = null, tour2 = 0;
+  var TON = { 'Mémé Bulot': 1, 'Pincette': 1.12, 'Turbo': 1.14, 'Vermicelle': 1.1, 'Loulotte': 1.03, 'Gaspard': .94, 'Goulot': .9, 'Pschitt': 1.22, 'Tartelette': 1.2, 'Gobi': 1.2, 'Rouli': 1.14, 'Madame Écume': 1.06, 'Bidule': 1.24, 'Oxo': 1.2 }, dite = null, tour2 = 0, oreille = null, onde = null;
+  function bouche() { if (!dite || !dite.moi || !oreille) return 0; oreille.getByteTimeDomainData(onde); var m = 0; for (var i = 0; i < onde.length; i += 4) m = Math.max(m, Math.abs(onde[i] - 128)); return Math.min(1, m / 70); } // ouverture de la bouche d'Oxo quand il parle
   function tais() { tour2++; if (!dite) return; var w = dite; dite = null; w.s.onended = null; try { cible(w.g.gain, 0, ctx.currentTime, .02); w.s.stop(ctx.currentTime + .1); N.parle.gain.setTargetAtTime(1, ctx.currentTime, .25); } catch (e) { } }
-  function parole(texte, qui, fin) { // renvoie faux si la réplique n'existe pas ou si le son est indisponible
+  function parole(texte, qui, fin, fond) { // renvoie faux si la réplique n'existe pas ou si le son est indisponible
     tais(); var v = window.VOIX && window.VOIX[texte]; if (!v || !ctx || ctx.state !== 'running') return false; var moi = tour2;
-    var pars = function (b) { if (!b || moi !== tour2) return; try { window.VOIX[texte] = b; var s = ctx.createBufferSource(), g = gain(1.25, N.sec); s.buffer = b; s.playbackRate.value = TON[qui] || 1; s.connect(g); dite = { s: s, g: g }; N.parle.gain.setTargetAtTime(.38, ctx.currentTime, .12); s.onended = function () { if (moi === tour2) { tais(); fin && fin(); } }; s.start(); } catch (e) { } };
+    var pars = function (b) { if (!b || moi !== tour2) return; try { window.VOIX[texte] = b; var s = ctx.createBufferSource(), g = gain(1.25, N.sec); s.buffer = b; s.playbackRate.value = TON[qui] || 1; s.connect(g); if (qui === 'Oxo') { if (!oreille) { oreille = ctx.createAnalyser(); oreille.fftSize = 512; onde = new Uint8Array(512); } s.connect(oreille); } dite = { s: s, g: g, moi: qui === 'Oxo' }; N.parle.gain.setTargetAtTime(fond || .38, ctx.currentTime, .12); s.onended = function () { if (moi === tour2) { tais(); fin && fin(); } }; s.start(); } catch (e) { } };
     if (typeof v !== 'string') pars(v); else try { var p = ctx.decodeAudioData(octets(v), pars, function () { }); if (p && p.catch) p.catch(function () { }); } catch (e) { return false; } return true;
   }
   function retire(w) { var i = voix.indexOf(w); if (i >= 0) voix.splice(i, 1); try { w.g.disconnect(); if (w.pa) w.pa.disconnect(); } catch (e) { } }
@@ -207,7 +208,7 @@
   function volume(v) { if (v !== undefined) { vol = borne(nb(v, vol), 0, 1); sortie(); } return vol; }
 
   window.Son = {
-    parole: parole, tais: tais,
+    parole: parole, tais: tais, bouche: bouche, get parle() { return !!dite; },
     init: init, joue: joue, boucle: boucle, musique: musique, battement: battement, etouffe: etouffe, bascule: bascule, volume: volume,
     volumeMusique: function (v) { if (ctx) cible(N.volMus.gain, borne(nb(v, 1), 0, 1.5), ctx.currentTime, .05); }, volumeEffets: function (v) { if (ctx) { v = borne(nb(v, 1), 0, 1.5); cible(N.effets.gain, v, ctx.currentTime, .05); cible(N.sec.gain, v, ctx.currentTime, .05); } },
     get muet() { return muet; }, get pret() { return pret; }, get contexte() { return ctx; }, get voix() { return voix.length; }
