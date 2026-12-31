@@ -54,7 +54,7 @@ class Heros {
       if (J.dash > 0) a.calque('esquive', 1 - J.dash / .40, 1); if (J.coup > 0) a.calque('coup', J.coup / .46, borne(J.coup * 16) * borne((.46 - J.coup) * 12)); if (J.touche > 0) a.calque('touche', 1 - J.touche, .8 * J.touche, J.haut);
       if (J.dash <= 0) { a.tourne('bassin', 0, J.han, 0); a.tourne('torse', 0, -J.han, 0); if (J.coup <= 0) { a.tourne('torse', -J.cp * .45, 0, 0); a.tourne('tete', -J.cp * .4, 0, 0); } }
     }
-    const bo = Son.bouche ? Son.bouche() : 0; J.bo = Math.max(bo, (J.bo || 0) - dt * 6); if (J.bo > .02) a.tourne('machoire', J.bo * .5, 0, 0);
+    if (Levres.etat.qui === 'Oxo') { if (G.carte && G.carte.dial) Levres.tete(a); Levres.pose(a); }
     // branchies et queue : ressorts entraînés par le mouvement
     const s = Math.sin(J.yaw), c = Math.cos(J.yaw), lx = J.vx * c - J.vz * s, lz = J.vx * s + J.vz * c, dyaw = angDiff(J.yaw, J.yawP === undefined ? J.yaw : J.yawP) / Math.max(dt, .001); J.yawP = J.yaw; for (const r of J.ressorts) { const q = r.q, cz = borne(-lx * .03 - dyaw * .05, -.6, .6) * q, cx = borne(-lz * .02 + J.vy * .025, -.5, .5) * q * (r.n[0] === 'q' ? .6 : .7); r.vx += ((cx - r.x) * 150 - r.vx * 11) * dt; r.vz += ((cz - r.z) * 150 - r.vz * 11) * dt; r.x += r.vx * dt; r.z += r.vz * dt; if (r.n[0] === 'q') a.tourne(r.n, r.x, r.z * 1.2, 0); else a.tourne(r.n, r.x, r.z, 0); }
     if (T % 3.7 < .13) { a.tourne('paupiere.G', 0, 0, 0); } J.ouvre = mains; a.fk(); if (J.rail && J.rail.savon) _e.set(J.rail.tang, J.yaw, J.rail.roul, 'YXZ'); else _e.set(0, J.yaw, 0, 'XYZ'); a.M.compose(_p.set(J.x, J.y, J.z), _q.setFromEuler(_e), _s.set(1, 1, 1));

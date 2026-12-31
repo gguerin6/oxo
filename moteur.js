@@ -61,7 +61,10 @@ if(net>0.){vec2 id=vec2(0.);float d=1.,veine=.5;float herbe=${o.sol === 'galet' 
 {${SOL_F[o.sol]}}float jt=1.-smoothstep(.014,.014+max(.018,w*.8),d),ar=(1.-smoothstep(.03,.075+w,d))*(1.-jt),te=hs(id)-.5;float f=fl*net*(1.-herbe);
 K*=1.+f*(te*.20+(veine-.5)*.34);K=mix(K,K*vec3(.42,.38,.40),jt*.72*f);K+=ar*.05*f*(.4+K);
 if(herbe>0.){float b1=br(vec3(p.x*17.,p.y*17.,1.)),b2=br(vec3(p.x*2.3,p.y*2.3,4.));K*=1.+fl*net*herbe*((b1-.5)*.75+(b2-.5)*.45);K+=vec3(.02,.05,.0)*step(.74,b1)*fl*net*herbe;}
-solR=f*(jt*.4+te*.22-.05);diffuseColor.rgb=K;}}}` : ''))
+solR=f*(jt*.4+te*.22-.05);diffuseColor.rgb=K;}}
+float mu=(1.-smoothstep(.66,.90,abs(nr.y)))*(1.-saturate(vM.z*4.))*step(vM.y,.45);if(mu>.01){float w=fwidth(vR.y)+fwidth(vR.x)*.5+fwidth(vR.z)*.5,net=saturate(1.2-w*4.);if(net>0.){vec3 K=diffuseColor.rgb;float b1=br(vec3(vR.x*3.2,vR.y*.55,vR.z*3.2)),b2=br(vec3(vR.x*11.,vR.y*1.7,vR.z*11.));
+${o.sol === 'galet' ? 'float y=vR.y*1.15+b1*1.5,rg=floor(y),fy=fract(y),d=min(fy,1.-fy);float te=hs(vec2(rg,5.))-.5;K*=1.+mu*net*(te*.16+(b2-.5)*.34);K*=1.-mu*net*.22*(1.-smoothstep(.02,.16,d));' : 'float y=vR.y/1.25,rg=floor(y),fy=fract(y),d=min(fy,1.-fy)*1.25;float te=hs(vec2(rg,5.))-.5,jt=1.-smoothstep(.010,.012+max(.02,w),d);K*=1.+mu*net*(te*.10+(b1-.5)*.26+(b2-.5)*.20);K=mix(K,K*vec3(.60,.56,.60),jt*.55*mu*net);K+=mu*net*(1.-smoothstep(.02,.07+w,abs(d-.035)))*.035*(.4+K)*(1.-jt);'}
+solR+=mu*net*((b2-.5)*.18+.03);diffuseColor.rgb=K;}}}` : ''))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vM.x+(gr-.5)*.22*(1.-vM.z)' + (o.sol && !o.verre ? '+solR' : '') + ',.04,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=saturate(vM.y);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=pow(max(vC.rgb,0.),vec3(2.2))*max(vM.z,0.)*3.4*vI.w;totalEmissiveRadiance+=vI.rgb*vF.y;')
       .replace('#include <aomap_fragment>', 'float ao=saturate(vC.a);reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(1.,ao,.45);reflectedLight.directSpecular*=mix(1.,ao,.6);')
@@ -73,7 +76,7 @@ function profondeur(tex) { const m = new THREE.MeshDepthMaterial({ depthPacking:
 const _q = new Qt(), _q2 = new Qt(), _e = new THREE.Euler(), _p = new V3(), _s = new V3(), _m = new M4(), BLANC = [1, 1, 1];
 class Troupe { // n copies d'un modèle, chacune avec sa pose
   constructor(scene, mod, max, o = {}) {
-    this.mod = mod; this.max = max; this.n = 0; const tex = o.tex || mod.tex; this.A = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.B = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.C = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); [this.A, this.B, this.C].forEach(a => a.setUsage(THREE.DynamicDrawUsage)); this.L = [];
+    this.mod = mod; this.max = max; this.opts = o; this.n = 0; const tex = o.tex || mod.tex; this.A = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.B = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.C = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); [this.A, this.B, this.C].forEach(a => a.setUsage(THREE.DynamicDrawUsage)); this.L = [];
     const faire = (a, b, mt, om) => { const g = mod.geo(a, b); g.setAttribute('iA', this.A); g.setAttribute('iB', this.B); g.setAttribute('iC', this.C); const m = new THREE.InstancedMesh(g, mt, max); m.frustumCulled = false; m.count = 0; if (om) { m.castShadow = true; m.customDepthMaterial = profondeur(tex); } m.receiveShadow = o.recoit !== false; if (this.L[0]) m.instanceMatrix = this.L[0].instanceMatrix; else m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); this.L.push(m); return m; };
     faire(0, mod.nop, matiere(tex, o), o.ombre !== false); if (mod.ni > mod.nop && o.vitre !== false) faire(mod.nop, mod.ni, matiere(tex, { ...o, verre: 1 }), false).renderOrder = 3;
   }

@@ -1,7 +1,7 @@
 /* La fête foraine de Port-Siphon : stand de tir, tape-navets, cloche de force, manège et son pompon.
    FOIRE : [genre, x, y, z, angle] par île, cherché avec terrain() dans bot.js. Modèles : blender/foire.py. */
 window.FOIRE = {
-  port: [['manege', 0, 0, 16, 0], ['stand', 26.5, 0, -8.5, -.82], ['cloche', 9, 0, 36, -.5]],
+  port: [['manege', 0, 0, 16, 0], ['stand', 26.5, 0, -8.5, -.82], ['cloche', 11.4, 0, 37.6, -.5]],
   jardin: [['navets', -133.1, 2, -4.2, .13]],
   canards: [['stand', 101.9, 0, 118.9, -.43], ['cloche', 82.4, 0, 94.9, -.81]] };
 const JEUX = {
