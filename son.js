@@ -47,7 +47,7 @@
     N.somme = gain(1, lim);
     N.filtre = ctx.createBiquadFilter(); N.filtre.type = 'lowpass'; N.filtre.Q.value = .5; N.filtre.frequency.value = freqEtouffe(); N.filtre.connect(N.somme);
     N.effets = gain(1, N.filtre); N.sec = gain(1, N.somme);
-    N.volMus = gain(1, N.filtre); N.creux = gain(1, N.volMus);
+    N.volMus = gain(1, N.filtre); N.parle = gain(1, N.volMus); N.creux = gain(1, N.parle);
   }
   function freqEtouffe() { var hi = Math.min(20000, (ctx.sampleRate || 48000) * .49); return hi * Math.pow(420 / hi, etouf); }
 
@@ -122,6 +122,14 @@
       if (r.d) creuse(1 - (1 - r.d[0]) * Math.min(1, v / info(n).g), r.d[1], t);
       return true;
     } catch (e) { return false; }
+  }
+  // ------------------------------------------------------------------ répliques parlées (window.VOIX : texte -> mp3 en base64)
+  var TON = { 'Mémé Bulot': 1, 'Pincette': 1.12, 'Turbo': 1.14, 'Vermicelle': 1.1, 'Loulotte': 1.03, 'Gaspard': .94, 'Goulot': .9, 'Pschitt': 1.22, 'Tartelette': 1.2, 'Gobi': 1.2, 'Rouli': 1.14, 'Madame Écume': 1.06, 'Bidule': 1.24, 'Oxo': 1.2 }, dite = null, tour2 = 0;
+  function tais() { tour2++; if (!dite) return; var w = dite; dite = null; w.s.onended = null; try { cible(w.g.gain, 0, ctx.currentTime, .02); w.s.stop(ctx.currentTime + .1); N.parle.gain.setTargetAtTime(1, ctx.currentTime, .25); } catch (e) { } }
+  function parole(texte, qui, fin) { // renvoie faux si la réplique n'existe pas ou si le son est indisponible
+    tais(); var v = window.VOIX && window.VOIX[texte]; if (!v || !ctx || ctx.state !== 'running') return false; var moi = tour2;
+    var pars = function (b) { if (!b || moi !== tour2) return; try { window.VOIX[texte] = b; var s = ctx.createBufferSource(), g = gain(1.25, N.sec); s.buffer = b; s.playbackRate.value = TON[qui] || 1; s.connect(g); dite = { s: s, g: g }; N.parle.gain.setTargetAtTime(.38, ctx.currentTime, .12); s.onended = function () { if (moi === tour2) { tais(); fin && fin(); } }; s.start(); } catch (e) { } };
+    if (typeof v !== 'string') pars(v); else try { var p = ctx.decodeAudioData(octets(v), pars, function () { }); if (p && p.catch) p.catch(function () { }); } catch (e) { return false; } return true;
   }
   function retire(w) { var i = voix.indexOf(w); if (i >= 0) voix.splice(i, 1); try { w.g.disconnect(); if (w.pa) w.pa.disconnect(); } catch (e) { } }
   function coupe(w, t) { var i = voix.indexOf(w); if (i >= 0) voix.splice(i, 1); try { cible(w.g.gain, 0, t, .006); w.s.stop(t + .04); } catch (e) { } }
@@ -199,6 +207,7 @@
   function volume(v) { if (v !== undefined) { vol = borne(nb(v, vol), 0, 1); sortie(); } return vol; }
 
   window.Son = {
+    parole: parole, tais: tais,
     init: init, joue: joue, boucle: boucle, musique: musique, battement: battement, etouffe: etouffe, bascule: bascule, volume: volume,
     volumeMusique: function (v) { if (ctx) cible(N.volMus.gain, borne(nb(v, 1), 0, 1.5), ctx.currentTime, .05); }, volumeEffets: function (v) { if (ctx) { v = borne(nb(v, 1), 0, 1.5); cible(N.effets.gain, v, ctx.currentTime, .05); cible(N.sec.gain, v, ctx.currentTime, .05); } },
     get muet() { return muet; }, get pret() { return pret; }, get contexte() { return ctx; }, get voix() { return voix.length; }

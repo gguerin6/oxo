@@ -15,7 +15,7 @@ function manette(dt) {
   if (g.buttons.some(q => q.pressed) || lx || ly || rx || ry) G.origine('pad'); if (G.source !== 'pad') { for (let i = 0; i < 18; i++) mp[i] = b(i); return null; }
   if (G.etat !== 'jeu') { menuPad(f, b, lx, ly, dt); mp.t = false; return null; }
   C.vise = b(6); const fr = (C.vise ? .5 : 1) * (G.J.cible ? .62 : 1), cr = v => Math.sign(v) * Math.abs(v) ** 1.7; C.dx += cr(rx) * 3.7 * dt * sens * fr; C.dy += cr(ry) * 2.5 * dt * sens * fr * (inv ? -1 : 1);
-  if (f(0)) C.saut = true; if (f(1)) C.dash = true; if (f(2)) C.coup = true; if (f(3)) { if (G.carte && (G.carte.proche || G.carte.dial)) C.agit = true; else C.purge = true; } const d = f(5) | f(15), q = f(4) | f(14); if (d) G.armes.molette(1); if (q) G.armes.molette(-1); if (f(12)) G.armes.prend('percolateur'); if (f(13)) G.armes.prend('bulleur'); if (f(11)) { G.J.cp = -.10; } if (f(17) | f(8)) { if (G.carte) G.carte.rappel(); }
+  if (f(0)) C.saut = true; if (f(1)) C.dash = true; if (f(2)) C.coup = true; if (f(3)) { if (G.carte && (G.carte.proche || G.carte.dial || G.carte.survol)) C.agit = true; else C.purge = true; } const d = f(5) | f(15), q = f(4) | f(14); if (d) G.armes.molette(1); if (q) G.armes.molette(-1); if (f(12)) G.armes.prend('percolateur'); if (f(13)) G.armes.prend('bulleur'); if (f(11)) { G.J.cp = -.10; } if (f(17) | f(8)) { if (G.carte) G.carte.rappel(); }
   const t = b(7); if (t !== mp.t) { mp.t = t; tire(t); } if (f(9)) { pause(); return null; } return { x: lx, z: -ly, s: b(0) };
 }
 // ---- menus : on va vers l'élément le plus proche dans la direction voulue ----
