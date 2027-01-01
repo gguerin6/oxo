@@ -6,7 +6,7 @@
   // --- réglages par nom : v = variation de hauteur (±), m = écart minimal entre deux départs (s), d = [creux de la musique, tenue en s], p = priorité (cède en dernier), sec = échappe à l'étouffement
   var DEFAUT = { v: .035, m: .045 };
   var REGL = {
-    tir_perco: { v: .05, m: .035 }, touche: { v: .07, m: .04 }, pas: { v: .08, m: .06 }, perle: { v: .006, m: .035 }, croque: { v: .07, m: .05 }, mort_petit: { v: .08, m: .045 }, glaire: { v: .07, m: .06 }, coup_porte: { v: .05, m: .05 },
+    tir_perco: { v: .035, m: .035 }, tir_feu: { v: .035, m: .035 }, elimine: { v: .01, m: .05 }, zone: { v: 0, m: .3, sec: 1 }, touche: { v: .05, m: .04 }, pas: { v: .08, m: .06 }, perle: { v: .006, m: .035 }, croque: { v: .07, m: .05 }, mort_petit: { v: .08, m: .045 }, glaire: { v: .07, m: .06 }, coup_porte: { v: .05, m: .05 },
     bulle_eclate: { v: .08, m: .04 }, disque_ricoche: { v: .05, m: .05 }, critique: { v: .012, m: .06 }, arc_choc: { v: .06, m: .05 }, eclot: { v: .07, m: .06 },
     explosion: { v: .06, m: .05, d: [.72, .08] }, explosion_grosse: { v: .05, m: .09, d: [.45, .2], p: 1 }, choc_sol: { v: .05, m: .09, d: [.62, .1] }, mort_gros: { v: .04, m: .1, d: [.65, .3] }, decharge: { m: .08, d: [.7, .1] },
     surchauffe: { m: .3, p: 1 }, purge_parfaite: { v: .004, p: 1, d: [.75, .15] }, blesse: { m: .12, p: 1 }, soigne: { v: .004 }, niveau_arme: { v: 0, m: .3, p: 1, d: [.5, .9] }, caisse: { v: .01 },
@@ -24,7 +24,7 @@
   var ETATS = { arene: ['arene'], boss: ['boss'], menu: ['salon', { fond: 1, melodie: 1 }], boutique: ['salon', { fond: 1, melodie: .5 }], fin: ['salon', { fond: .6, melodie: 0 }] };
 
   var ctx = null, N = {}, buf = {}, tete = {}, variantes = {}, dernier = {}, derniereVar = {}, voix = [], boucles = {}, promesse = null, pret = false;
-  var muet = false, vol = 1, etouf = 0, mus = null, avant = null, voulu = null, intens = 1;
+  var volVoix = 1, muet = false, vol = 1, etouf = 0, mus = null, avant = null, voulu = null, intens = 1;
   try { muet = localStorage.getItem('cuve.muet') === '1'; } catch (e) { }
 
   function nb(x, d) { x = +x; return isFinite(x) ? x : d; }
@@ -129,7 +129,7 @@
   function tais() { tour2++; if (!dite) return; var w = dite; dite = null; w.s.onended = null; try { cible(w.g.gain, 0, ctx.currentTime, .02); w.s.stop(ctx.currentTime + .1); N.parle.gain.setTargetAtTime(1, ctx.currentTime, .25); } catch (e) { } }
   function parole(texte, qui, fin, fond) { // renvoie faux si la réplique n'existe pas ou si le son est indisponible
     tais(); var v = window.VOIX && window.VOIX[texte]; if (!v || !ctx || ctx.state !== 'running') return false; var moi = tour2;
-    var pars = function (b) { if (!b || moi !== tour2) return; try { window.VOIX[texte] = b; var s = ctx.createBufferSource(), g = gain(1.25, N.sec); s.buffer = b; s.playbackRate.value = TON[qui] || 1; s.connect(g); dite = { s: s, g: g, qui: qui, v: TON[qui] || 1, t0: ctx.currentTime }; N.parle.gain.setTargetAtTime(fond || .38, ctx.currentTime, .12); s.onended = function () { if (moi === tour2) { tais(); fin && fin(); } }; s.start(); } catch (e) { } };
+    var pars = function (b) { if (!b || moi !== tour2) return; try { window.VOIX[texte] = b; var s = ctx.createBufferSource(), g = gain(1.25 * volVoix, N.sec); s.buffer = b; s.playbackRate.value = TON[qui] || 1; s.connect(g); dite = { s: s, g: g, qui: qui, v: TON[qui] || 1, t0: ctx.currentTime }; N.parle.gain.setTargetAtTime(fond || .38, ctx.currentTime, .12); s.onended = function () { if (moi === tour2) { tais(); fin && fin(); } }; s.start(); } catch (e) { } };
     if (typeof v !== 'string') pars(v); else try { var p = ctx.decodeAudioData(octets(v), pars, function () { }); if (p && p.catch) p.catch(function () { }); } catch (e) { return false; } return true;
   }
   function retire(w) { var i = voix.indexOf(w); if (i >= 0) voix.splice(i, 1); try { w.g.disconnect(); if (w.pa) w.pa.disconnect(); } catch (e) { } }
@@ -210,7 +210,8 @@
   window.Son = {
     parole: parole, tais: tais, get lecture() { return lecture(); }, get parle() { return !!dite; },
     init: init, joue: joue, boucle: boucle, musique: musique, battement: battement, etouffe: etouffe, bascule: bascule, volume: volume,
-    volumeMusique: function (v) { if (ctx) cible(N.volMus.gain, borne(nb(v, 1), 0, 1.5), ctx.currentTime, .05); }, volumeEffets: function (v) { if (ctx) { v = borne(nb(v, 1), 0, 1.5); cible(N.effets.gain, v, ctx.currentTime, .05); cible(N.sec.gain, v, ctx.currentTime, .05); } },
+    volumeVoix: function (v) { volVoix = borne(nb(v, 1), 0, 1.5); if (dite && ctx) cible(dite.g.gain, 1.25 * volVoix, ctx.currentTime, .05); },
+    volumeMusique: function (v) { if (ctx) cible(N.volMus.gain, borne(nb(v, 1), 0, 1.5), ctx.currentTime, .05); }, volumeEffets: function (v) { if (ctx) { v = borne(nb(v, 1), 0, 1.5); cible(N.effets.gain, v, ctx.currentTime, .05); } },
     get muet() { return muet; }, get pret() { return pret; }, get contexte() { return ctx; }, get voix() { return voix.length; }
   };
 })();

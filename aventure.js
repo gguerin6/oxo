@@ -26,7 +26,7 @@ const GARDIENS = { buanderie: { z: 'cour', f: 'essoreuse', g: 'grappin', pret: S
 const VERROUS = { 'port.e': 'planeur', 'port.n': 'bulle', 'jardin.n': 'bulle', 'mousse.s': 'bulle', 'mousse.n': 'bulle', 'buanderie.n': 'bulle' };
 const CROCHETS = [[46.5, 8.5, 53], [54, 11.5, 61.5], [64.5, 13.5, 73], [146, 12, 6], [160, 15, 1]], REMPARTS = { buanderie: ['planeur', 149, -26, 58], canards: ['grappin', 92, 104, 45], mousse: ['canard', -85, -115, 52] }, ORAGE = { x: 2.8, z: -190, r: 71 }, GEYSER = { x: -84, z: -64 };
 const LINGES = [[133, 9, 4], [142, 13, 10], [152, 16, 6], [163, 12, 10], [170, 9, -2], [160, 17, -14], [141, 17, -12], [131, 12, -6]], CANETONS = [[62, 128], [40, 118], [128, 62], [142, 96], [128, 146], [72, 158], [24, 140]], CARILLONS = [[-86, 37, -122], [-76, 38, -133], [-86, 39, -143], [-96, 38, -132], [-91, 41, -127], [-81, 41, -138]];
-const nomTouche = k => G.tactile ? 'Bouton gadget' : G.source === 'pad' ? { gad: 'R3', agit: 'Triangle' }[k] : { gad: 'F', agit: 'E' }[k];
+const nomTouche = k => G.tactile ? 'Bouton gadget' : G.source === 'pad' ? { gad: 'R3', agit: 'Triangle' }[k] : TOUCHES[k][0];
 class Aventure {
   constructor(c, sc) {
     this.c = c; this.sc = sc; const T = (n, m, o) => MODELES[n] && MODELES[n].b ? new Troupe(sc, new Modele(n), m, o) : (DEV.manque.add(n), VIDE);
@@ -162,6 +162,6 @@ class Aventure {
   }
   menu() {
     const S = this.S, c = this.c, ch = this.chap(), o = c.objectif(), ar = !G.carte; $('#pObj strong').textContent = ar ? $('#epreuve').textContent : o.t; $('#pObj p').textContent = ar ? 'Termine l’épreuve, ou sors de l’arène pour reprendre l’aventure.' : o.s; const U = $('#chapitres'); U.innerHTML = ''; CHAPITRES.forEach((q, i) => { const e = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'), ferme = q.il && !S[q.il]; e.className = ch > i ? 'fait' : ch === i ? 'ici' : ferme ? 'ferme' : ''; b.textContent = q.n; s.textContent = ch > i ? q.g ? `Fait. Tu as gagné : ${OUTILS[q.g].n}` : 'Fait' : ferme && ch !== i ? `Il te faut ${OUTILS[q.il].le}` : q.q; e.append(b, s); U.append(e); });
-    const n = somme(S.crevettes), k = somme(S.coffres); $('#collec').textContent = `Crevettes ${n}/${c.L.crevettes.length}. Coffres ${k}/${c.L.coffres.length}. Merveilles ${c.merv.trouvees()}/${Merveilles.nb}.` + (S.planeur ? ` Pépins d’or ${c.envol.pepins()}/${c.envol.nids.length}.` : '') + ` Arène : épreuve ${S.ep || 1}.`; this.plan();
+    const n = somme(S.crevettes), k = somme(S.coffres); $('#collec').textContent = `Crevettes ${n}/${c.L.crevettes.length}. Coffres ${k}/${c.L.coffres.length}. Merveilles ${c.merv.trouvees()}/${Merveilles.nb}.` + (S.planeur ? ` Pépins d’or ${c.envol.pepins()}/${c.envol.nids.length}.` : '') + ` Arène : épreuve ${S.ep || 1}.` + (Recettes.L.length ? ` Recettes : ${Recettes.L.map(k => RECETTES[k].n).join(', ')}.` : ''); this.plan(); Confort.voyage();
   }
 }
