@@ -34,9 +34,7 @@ const Vest = {
   },
   // ---------- images du rayon ----------
   vignettes() {
-    const s = new THREE.Scene(); s.environment = scene.environment; const l = new THREE.DirectionalLight(0xfff0dd, 2.4); l.position.set(3, 6, 5); s.add(l); s.add(new THREE.HemisphereLight(0xcfe8f0, 0xb07060, .6)); const c = new THREE.PerspectiveCamera(26, 1, .05, 20), n = 176, cv = document.createElement('canvas'); cv.width = cv.height = n; const x = cv.getContext('2d'), rt = new THREE.WebGLRenderTarget(n, n, { samples: 4 }), px = new Uint8Array(n * n * 4), im = x.createImageData(n, n);
-    for (const k in CHAPEAUX) { const H = this.M[k]; if (!H || this.im[k]) continue; const tr = new Troupe(s, H.mod, 1, { lis: .8 }), a = new Anim(H.mod, 'repos'); a.t = .1; tr.pose(0, 0, 0, 0, a); tr.fin(); const lo = new V3(...H.mod.lo), hi = new V3(...H.mod.hi), m = lo.clone().add(hi).multiplyScalar(.5), r = hi.sub(lo).length() / 2; c.position.copy(m).addScaledVector(new V3(.5, .32, 1).normalize(), r * 4.1); c.lookAt(m); ren.setRenderTarget(rt); ren.setClearColor(0, 0); ren.clear(); ren.render(s, c); ren.readRenderTargetPixels(rt, 0, 0, n, n, px); for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) { const o = ((n - 1 - y) * n + i) * 4, q = (y * n + i) * 4, al = px[o + 3]; for (let j = 0; j < 3; j++) im.data[q + j] = 255 * Math.pow(Math.min(1, px[o + j] / 255 / Math.max(.01, al / 255)), 1 / 2.2); im.data[q + 3] = al; } x.putImageData(im, 0, 0); this.im[k] = cv.toDataURL('image/png'); for (const q of tr.L) { s.remove(q); q.geometry.dispose(); } }
-    ren.setRenderTarget(null); rt.dispose(); ren.setClearColor(0, 1);
+    Amelio.images(Object.keys(CHAPEAUX).map(k => [k, [this.M[k] && this.M[k].mod], 'repos', [.5, .32, 1]]), this.im, 176);
   },
   // ---------- ouverture, fermeture ----------
   entre(mode, direct) {

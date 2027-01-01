@@ -4,7 +4,7 @@ const Echoppe = {
   vu: false, t: 0, peut: null, f: [-.978, .208], // f : direction du devant du comptoir
   // ce que les perles permettent d'acheter, améliorations d'Oxo d'abord
   achats() {
-    const L = [], P = G.perles; if (!G.armes || !G.plus) return L; for (const k in PLUS) { const n = G.plus[k] || 0, p = PLUS[k].prix[n]; if (p && P >= p) L.push([PLUS[k].nom, p]); }
+    const L = [], P = G.perles; if (!G.armes || !G.plus) return L; for (const k in PLUS) { if (!Amelio.possible(k)) continue; const n = G.plus[k] || 0, p = PLUS[k].prix[n]; if (p && P >= p) L.push([PLUS[k].nom, p]); }
     for (const k of ORDRE) { const a = G.armes.A[k], A = ARMES[k]; if (!a.eu) { if (P >= A.prix) L.push([A.nom, A.prix]); } else if (a.niveau < 2) { const p = Math.ceil([260, 620][a.niveau] * (1 - a.xp / [900, 2600][a.niveau] * .7) / 5) * 5; if (P >= p) L.push([`${A.noms[a.niveau]} niveau ${a.niveau + 2}`, p]); } } return L;
   },
   maj(dt) { if ((this.t -= dt) > 0) return; this.t = .8; this.peut = this.achats()[0] || null; },
