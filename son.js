@@ -124,12 +124,16 @@
     } catch (e) { return false; }
   }
   // ------------------------------------------------------------------ répliques parlées (window.VOIX : texte -> mp3 en base64)
-  var TON = { 'Mémé Bulot': 1, 'Pincette': 1.12, 'Turbo': 1.14, 'Vermicelle': 1.1, 'Loulotte': 1.03, 'Gaspard': .94, 'Goulot': .9, 'Pschitt': 1.22, 'Tartelette': 1.2, 'Gobi': 1.2, 'Rouli': 1.14, 'Madame Écume': 1.06, 'Bidule': 1.24, 'Oxo': 1.2 }, dite = null, tour2 = 0;
+  var TON = { }, dite = null, tour2 = 0;
   function lecture() { return dite && dite.s.buffer ? { b: dite.s.buffer, qui: dite.qui, t: (ctx.currentTime - dite.t0 - (ctx.outputLatency || ctx.baseLatency || 0)) * dite.v } : null; } // où en est la voix, pour les lèvres
   function tais() { tour2++; if (!dite) return; var w = dite; dite = null; w.s.onended = null; try { cible(w.g.gain, 0, ctx.currentTime, .02); w.s.stop(ctx.currentTime + .1); N.parle.gain.setTargetAtTime(1, ctx.currentTime, .25); } catch (e) { } }
+  function egalise(b) { // toutes les voix à la même force : on égalise l'énergie des passages parlés, sans dépasser la crête
+    if (b.niv) return b.niv; var x = b.getChannelData(0), E = [], m = 0, c = 0, n = 0, pic = 0; for (var i = 0; i + 1024 < x.length; i += 1024) { var e = 0; for (var k = 0; k < 1024; k += 4) { var v = x[i + k]; e += v * v; if (v > pic) pic = v; else if (-v > pic) pic = -v; } E.push(e / 256); if (e / 256 > m) m = e / 256; }
+    for (i = 0; i < E.length; i++) if (E[i] > m * .01) { c += E[i]; n++; } return b.niv = Math.min(3, Math.max(.6, .1 / Math.sqrt(c / (n || 1) + 1e-9)), .95 / (pic || 1));
+  }
   function parole(texte, qui, fin, fond) { // renvoie faux si la réplique n'existe pas ou si le son est indisponible
     tais(); var v = window.VOIX && window.VOIX[texte]; if (!v || !ctx || ctx.state !== 'running') return false; var moi = tour2;
-    var pars = function (b) { if (!b || moi !== tour2) return; try { window.VOIX[texte] = b; var s = ctx.createBufferSource(), g = gain(1.25 * volVoix, N.sec); s.buffer = b; s.playbackRate.value = TON[qui] || 1; s.connect(g); dite = { s: s, g: g, qui: qui, v: TON[qui] || 1, t0: ctx.currentTime }; N.parle.gain.setTargetAtTime(fond || .38, ctx.currentTime, .12); s.onended = function () { if (moi === tour2) { tais(); fin && fin(); } }; s.start(); } catch (e) { } };
+    var pars = function (b) { if (!b || moi !== tour2) return; try { window.VOIX[texte] = b; var s = ctx.createBufferSource(), g = gain(1.25 * volVoix * egalise(b), N.sec); s.buffer = b; s.playbackRate.value = TON[qui] || 1; s.connect(g); dite = { s: s, g: g, qui: qui, v: TON[qui] || 1, t0: ctx.currentTime }; N.parle.gain.setTargetAtTime(fond || .38, ctx.currentTime, .12); s.onended = function () { if (moi === tour2) { tais(); fin && fin(); } }; s.start(); } catch (e) { } };
     if (typeof v !== 'string') pars(v); else try { var p = ctx.decodeAudioData(octets(v), pars, function () { }); if (p && p.catch) p.catch(function () { }); } catch (e) { return false; } return true;
   }
   function retire(w) { var i = voix.indexOf(w); if (i >= 0) voix.splice(i, 1); try { w.g.disconnect(); if (w.pa) w.pa.disconnect(); } catch (e) { } }

@@ -11,7 +11,7 @@ Jeu d'action et d'aventure 3D qui se joue dans le navigateur, sans installation 
 
 ## Usage
 
-Projet gratuit et **non commercial** : ni vente, ni publicité, ni achat. Les voix sont générées avec [elevenlabs.io](https://elevenlabs.io), dont l'offre gratuite n'autorise pas l'usage commercial.
+Jeu gratuit : ni vente, ni publicité, ni achat. Les voix françaises sont des voix de synthèse générées avec [ElevenLabs](https://elevenlabs.io), sous une offre payante qui comprend la licence commerciale.
 
 ## Fabrication
 
