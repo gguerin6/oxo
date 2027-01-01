@@ -6,7 +6,7 @@ const temps = { value: 0 };
 
 class Modele {
   constructor(nom) {
-    const h = MODELES[nom]; if (!h) throw new Error('Modèle absent : ' + nom); this.nom = nom; const bin = atob(h.b), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); h.b = null;
+    const h = MODELES[nom]; if (!h) throw new Error('Modèle absent : ' + nom); if (!h.b && h.fait) return h.fait; h.fait = this; this.nom = nom; const bin = atob(h.b), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); h.b = null;
     const B = u8.buffer, n = h.nv, q = new Uint16Array(B, h.oP, n * 3), P = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) P[i] = h.lo[i % 3] + (h.hi[i % 3] - h.lo[i % 3]) * q[i] / 65535;
     const n3 = new Int8Array(B, h.oN, n * 3), N = new Int8Array(n * 4); for (let i = 0; i < n; i++) { N[i * 4] = n3[i * 3]; N[i * 4 + 1] = n3[i * 3 + 1]; N[i * 4 + 2] = n3[i * 3 + 2]; }
     const sk = new Uint8Array(B, h.oS, n * 8), I = new Uint8Array(n * 4), W = new Uint8Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { I[i * 4 + j] = sk[i * 8 + j]; W[i * 4 + j] = sk[i * 8 + 4 + j]; }

@@ -18,7 +18,7 @@ Object.assign(Amelio, {
   },
   // ---------- matériel porté ----------
   monte() {
-    if (this.M || !(window.MODELES || {}).am_turbo) return this.M; const T = (n, o) => { const mod = new Modele(n); return { mod, tr: new Troupe(scene, mod, 1, { lis: .8, ...o }), an: new Anim(mod, 'repos') }; };
+    if (this.M || !['am_turbo', 'am_aimantin'].every(n => (window.MODELES || {})[n])) return this.M; const T = (n, o) => { const mod = new Modele(n); return { mod, tr: new Troupe(scene, mod, 1, { lis: .8, ...o }), an: new Anim(mod, 'repos') }; };
     return this.M = { turbo: T('am_turbo'), aimantin: T('am_aimantin', { ombre: false }) };
   },
   porte(J, dt) {
