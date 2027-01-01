@@ -143,7 +143,7 @@
   function boucle(nom, actif, o) {
     o = o || {}; var B = boucles[nom];
     if (!B) { if (!actif) return; B = boucles[nom] = { actif: false, src: null, g: null, v: 1, r: 1, pa: 0 }; }
-    B.v = borne(nb(o.vol, actif && !B.actif ? 1 : B.v), 0, 4); B.r = borne(nb(o.ton, actif && !B.actif ? 1 : B.r), .1, 8); B.pa = borne(nb(o.pan, actif && !B.actif ? 0 : B.pa), -1, 1); B.actif = !!actif;
+    B.v = borne(nb(o.vol, actif && !B.actif ? 1 : B.v), 0, 4); B.r = borne(nb(o.ton, actif && !B.actif ? 1 : B.r), .1, 8); B.pa = borne(nb(o.pan, actif && !B.actif ? 0 : B.pa), -1, 1); B.actif = !!actif; B.gel = false;
     if (!ctx) return;
     try {
       var t = ctx.currentTime;
@@ -154,6 +154,10 @@
         if (B.p && Math.abs(B.pa - B.paa) > .03) { B.paa = B.pa; cible(B.p.pan, B.pa, t, .05); }
       } else if (B.src) { cible(B.g.gain, 0, t, .045); B.src.stop(t + .35); B.src = null; }
     } catch (e) { }
+  }
+  // pause : les boucles se taisent, puis repartent à la reprise (sauf celles qu'on a coupées entre-temps)
+  function gele(oui, L) {
+    for (var i = 0; i < L.length; i++) { var n = L[i], B = boucles[n]; if (!B) continue; if (oui) { if (B.actif) { boucle(n, false); B.gel = true; } } else if (B.gel) boucle(n, true, { vol: B.v, ton: B.r, pan: B.pa }); }
   }
   function lanceBoucle(nom) {
     var B = boucles[nom], b = buf[nom], L = info(nom).b; if (!b || !L || !ctx) return;
@@ -209,7 +213,7 @@
 
   window.Son = {
     parole: parole, tais: tais, get lecture() { return lecture(); }, get parle() { return !!dite; },
-    init: init, joue: joue, boucle: boucle, musique: musique, battement: battement, etouffe: etouffe, bascule: bascule, volume: volume,
+    init: init, joue: joue, boucle: boucle, gele: gele, musique: musique, battement: battement, etouffe: etouffe, bascule: bascule, volume: volume,
     volumeVoix: function (v) { volVoix = borne(nb(v, 1), 0, 1.5); if (dite && ctx) cible(dite.g.gain, 1.25 * volVoix, ctx.currentTime, .05); },
     volumeMusique: function (v) { if (ctx) cible(N.volMus.gain, borne(nb(v, 1), 0, 1.5), ctx.currentTime, .05); }, volumeEffets: function (v) { if (ctx) { v = borne(nb(v, 1), 0, 1.5); cible(N.effets.gain, v, ctx.currentTime, .05); } },
     get muet() { return muet; }, get pret() { return pret; }, get contexte() { return ctx; }, get voix() { return voix.length; }
