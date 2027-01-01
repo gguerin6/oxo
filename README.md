@@ -15,4 +15,4 @@ Jeu gratuit : ni vente, ni publicité, ni achat. Les voix françaises sont des v
 
 ## Fabrication
 
-Modèles et animations créés sous Blender, rendu avec [three.js](https://threejs.org) (licence MIT), bruitages et musique synthétisés par programme.
+Modèles et animations créés sous Blender, rendu avec [three.js](https://threejs.org) (licence MIT), bruitages générés avec ElevenLabs (et sons accordés synthétisés par programme), musique originale synthétisée par programme.

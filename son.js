@@ -13,6 +13,7 @@
     porte: { m: .3 }, foule_oh: { v: .04, m: .5 }, foule_hourra: { v: .04, m: .6 }, defi: { v: 0, m: .3, p: 1 }, defi_reussi: { v: 0, m: .3, p: 1, d: [.6, .7] }, vague_debut: { v: 0, m: .5, p: 1, d: [.55, .9] }, vague_fin: { v: 0, m: .5, p: 1, d: [.6, .7] },
     clic: { v: .02, m: .03, p: 1, sec: 1 }, achat: { v: 0, m: .08, p: 1, sec: 1 }, refus: { v: .01, m: .1, p: 1, sec: 1 }, sirene: { v: 0, m: 1, p: 1, d: [.7, 1.8] },
     boss_surgit: { v: 0, m: 1, p: 1, d: [.4, 2.6] }, boss_rugit: { v: .03, m: .5, p: 1, d: [.5, 1.3] }, boss_frappe: { v: .04, m: .12, p: 1, d: [.5, .2] }, boss_sonne: { v: 0, m: .5, p: 1, d: [.55, .8] }, boss_mort: { v: 0, m: 2, p: 1, d: [.25, 4.8] },
+    tonnerre: { v: .05, m: .3, p: 1, d: [.7, .5] }, grappin_tire: { v: .03 }, grappin_colle: { v: .04 }, grappin_tracte: { v: .03, m: .2 }, grappin_lache: { v: .03 }, plonge: { v: 0, m: 1 },
     victoire: { v: 0, m: 3, p: 1, d: [.04, 4.9], sec: 1 }, defaite: { v: 0, m: 3, p: 1, d: [.04, 5], sec: 1 }
   };
   // --- musique : pistes synchrones ; [plancher, ouverture : début, fin] selon l'intensité
