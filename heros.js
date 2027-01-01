@@ -45,7 +45,7 @@ class Heros {
   anime(dt) {
     const J = this, a = J.a, v = Math.hypot(J.vx, J.vz), C = J.mod.clips, T = J.tr; a.neutre(); a.calque('repos', T / C.repos.duree); let mains = !J.pose && !J.mort && J.dash <= 0 && J.coup <= 0; const tirY = J.cy, bouge = v > .6;
     if (!J.pose && !J.mort) J.yaw = J.rail && J.rail.savon ? J.rail.yaw : versAng(J.yaw, J.dash > 0 ? Math.atan2(J.dirx, J.dirz) : tirY, J.dash > 0 ? 30 : 16, dt); let han = 0;
-    if (J.pose) { const c = C[J.pose]; a.calque(J.pose, c.boucle ? J.tp / c.duree : J.tp / c.duree, borne(J.tp * 7)); }
+    if (J.pose) { const c = C[J.pose]; a.calque(J.pose, c.boucle ? J.tp / c.duree : J.tp / c.duree, borne(J.tp * 7)); J.wR = vers(J.wR || 0, J.recule || 0, 14, dt); if (J.wR > .02) a.calque('course', -J.tc, J.wR * .8); }
     else if (J.mort) a.calque('mort', J.mort / C.mort.duree, borne(J.mort * 9));
     else {
       const rel = bouge ? angDiff(Math.atan2(J.vx, J.vz), J.yaw) : 0; J.wA = vers(J.wA, J.sol && bouge ? borne(v / 5) : 0, 12, dt); let ar = Math.abs(rel) > 1.95; const r2 = ar ? angDiff(rel, PI) : rel; const lat = borne((Math.abs(r2) - .85) / .5); J.wL = vers(J.wL, lat, 10, dt); han = bouge && J.sol ? r2 * (1 - J.wL) : 0; J.han = vers(J.han || 0, han, 12, dt); const ph = ar ? -J.tc : J.tc;
@@ -63,6 +63,6 @@ class Heros {
       if (mains) { const g = p.clone(), ap = new V3().fromArray((A.mod.points.appui || { p: [0, -.05, .35] }).p).multiplyScalar(1.18).applyQuaternion(q).add(p); const orient = b => { const o = J.mod.os[J.mod.id[b]], d = new V3().fromArray(o.q).sub(new V3().fromArray(o.t)).normalize(); return q.clone().multiply(new Qt().setFromUnitVectors(d, new V3(0, .15, 1).normalize())); }; a.ik('bras.D', 'avant.D', 'main.D', g.clone().add(new V3(0, 0, -.06).applyQuaternion(q)), new V3(-.7, -.75, -.5), orient('main.D')); if (J.pl) a.ik('bras.G', 'avant.G', 'main.G', new V3(.42, 1.32, .02), new V3(.9, .1, -.3)); else a.ik('bras.G', 'avant.G', 'main.G', ap, new V3(.75, -.8, .1), orient('main.G')); a.fk(); W = new M4().compose(p, q, new V3(1.18, 1.18, 1.18)); }
       else { const b = J.mod.id['main.D'], o = J.mod.os[b]; a.mos(b, W = new M4()); W.multiply(new M4().makeTranslation(...o.q)); W.multiply(new M4().makeRotationX(1.0)); }
       A.M.multiplyMatrices(a.M, W); }
-    const cl = J.touche > 0 && !J.mort && Math.sin(T * 40) > .2; J.voile = -borne((1.9 - J.dist) / 1.0) * .88; a.dessine({ diss: J.voile, flash: cl ? .5 : J.cafe > 0 ? .12 + .08 * Math.sin(T * 14) : 0, coul: cl ? [1.4, .5, .4] : [1.6, .7, .2] });
+    const cl = J.touche > 0 && !J.mort && Math.sin(T * 40) > .2; J.voile = -borne((1.9 - J.dist) / 1.0) * .88 * (1 - borne((G.carte && G.carte.dk) || 0)); a.dessine({ diss: J.voile, flash: cl ? .5 : J.cafe > 0 ? .12 + .08 * Math.sin(T * 14) : 0, coul: cl ? [1.4, .5, .4] : [1.6, .7, .2] });
   }
 }
