@@ -318,7 +318,7 @@ async function partEnVadrouille(reprise) {
   if (vadCharge) return; Son.init(); bruit('clic'); vadCharge = true; const ch = $('#charge'), bar = $('#chBar'), tx = $('#chTxt'), souffle = () => new Promise(r => setTimeout(r, 30)); try {
     if (!vadrouille) { ch.hidden = false; bar.parentNode.hidden = false; tx.textContent = 'On remplit la mer'; let n = 0; bar.style.transform = 'scaleX(0)'; await Promise.all(VAD_FICHIERS.map(async f => { try { await chargeur(f + '.js'); } catch (e) { if (!window.bot) throw e; } bar.style.transform = `scaleX(${++n / VAD_FICHIERS.length * .85})`; })); tx.textContent = 'On réveille la tortue'; await souffle(); vadrouille = new Vadrouille(scene); bar.style.transform = 'scaleX(.96)'; await souffle(); }
     vadrouille.entre(reprise); image(.016); ren.info.reset(); ren.shadowMap.needsUpdate = true; comp.render(); ch.hidden = true;
-  } catch (e) { console.error(e); tx.textContent = 'Le monde n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.'; bar.parentNode.hidden = true; } vadCharge = null;
+  } catch (e) { console.error(e); window.ERR && ERR.push(String(e)); if (G.carte) G.carte = null; ecranPanne('Le monde n’a pas pu être chargé. Vérifie ta connexion, puis réessaie.', [['Réessayer', () => { $('#charge .rang').remove(); partEnVadrouille(reprise); }], ['Recharger la page', () => location.reload()]]); } vadCharge = null;
 }
 // une seule sauvegarde pour tout le jeu ; les parties d'avant (arène et vadrouille séparées) sont réunies ici
 function sauvegarde() {

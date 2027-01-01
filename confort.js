@@ -67,12 +67,12 @@ $('#dialogue').addEventListener('pointerdown', () => { Confort.doigt = true; });
 { const s0 = Vadrouille.prototype.sauve; Vadrouille.prototype.sauve = function () { const r = s0.call(this); if (r) Confort.enregistre(); return r; }; }
 
 // ---------- le monde se télécharge pendant l'écran titre ----------
-function prechauffe() { const n = navigator.connection; if (window.bot || (n && (n.saveData || /2g/.test(n.effectiveType || '')))) return; const L = [...VAD_FICHIERS]; const suite = () => { if (vadrouille || vadCharge) return; const f = L.shift(); if (!f) return; const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = f + '.js'; l.onload = l.onerror = suite; document.head.append(l); }; suite(); suite(); }
+function prechauffe() { const n = navigator.connection; if (window.bot || (n && (n.saveData || /2g/.test(n.effectiveType || '')))) return; const L = [...VAD_FICHIERS]; const suite = () => { if (vadrouille || vadCharge) return; const f = L.shift(); if (!f) return; const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = chargeur.adr(f + '.js'); l.onload = l.onerror = suite; document.head.append(l); }; suite(); suite(); }
 { const d0 = demarre; demarre = async function () { await d0(); volumes(); qualite(); setTimeout(prechauffe, 1200); }; }
 addEventListener('pointerdown', () => setTimeout(volumes, 50), { once: true }); addEventListener('keydown', () => setTimeout(volumes, 50), { once: true });
 
 // ---------- carte graphique perdue : on le dit, et rien n'est perdu ----------
-$('#c').addEventListener('webglcontextlost', e => { e.preventDefault(); G.manuel = true; try { if (G.etat === 'jeu' && G.carte) G.carte.sauve(); } catch (x) { } const c = $('#charge'); c.hidden = false; $('#chBar').parentNode.hidden = true; $('#chTxt').textContent = 'La carte graphique a lâché l’affaire. Ta partie est enregistrée : recharge la page pour reprendre.'; const b = document.createElement('button'); b.className = 'b'; b.textContent = 'Recharger'; b.onclick = () => location.reload(); c.append(b); b.focus(); });
+$('#c').addEventListener('webglcontextlost', e => { e.preventDefault(); G.manuel = true; try { if (G.etat === 'jeu' && G.carte) G.carte.sauve(); } catch (x) { } Panne.ecran('La carte graphique a lâché l’affaire. Ta partie est enregistrée : reprends là où tu en étais.', true); });
 // ---------- filet de sécurité : Oxo tombé dans un décor creux (colonne, rocher…) est ramené au dernier endroit dégagé ----------
 Object.assign(Vadrouille.prototype, {
   enferme(J) { const o = this._fo = this._fo || new V3(); o.set(J.x, J.y + .8, J.z); let n = 0, m = 0; for (let i = 0; i < 16; i++) { const a = i * TAU / 16, d = this.rayon(o, Math.sin(a), 0, Math.cos(a), 3.5, 0); if (d < 2.6) n++; if (d < 3.4) m++; } return n === 16 ? 2 : m > 10 ? 1 : 0; }, // 2 : tout est bouché, 1 : presque
