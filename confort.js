@@ -73,3 +73,12 @@ addEventListener('pointerdown', () => setTimeout(volumes, 50), { once: true }); 
 
 // ---------- carte graphique perdue : on le dit, et rien n'est perdu ----------
 $('#c').addEventListener('webglcontextlost', e => { e.preventDefault(); G.manuel = true; try { if (G.etat === 'jeu' && G.carte) G.carte.sauve(); } catch (x) { } const c = $('#charge'); c.hidden = false; $('#chBar').parentNode.hidden = true; $('#chTxt').textContent = 'La carte graphique a lâché l’affaire. Ta partie est enregistrée : recharge la page pour reprendre.'; const b = document.createElement('button'); b.className = 'b'; b.textContent = 'Recharger'; b.onclick = () => location.reload(); c.append(b); b.focus(); });
+// ---------- filet de sécurité : Oxo tombé dans un décor creux (colonne, rocher…) est ramené au dernier endroit dégagé ----------
+Object.assign(Vadrouille.prototype, {
+  enferme(J) { const o = this._fo = this._fo || new V3(); o.set(J.x, J.y + .8, J.z); let n = 0, m = 0; for (let i = 0; i < 16; i++) { const a = i * TAU / 16, d = this.rayon(o, Math.sin(a), 0, Math.cos(a), 3.5, 0); if (d < 2.6) n++; if (d < 3.4) m++; } return n === 16 ? 2 : m > 10 ? 1 : 0; }, // 2 : tout est bouché, 1 : presque
+  filet(dt, C) {
+    const J = G.J, F = this.F = this.F || { t: 0, n: 0, libre: null }; if (J.rail || J.mort || this.dial || this.b) { F.n = 0; return; } F.pousse = F.pousse || Math.hypot(C.mx, C.mz) > .4 || C.saut; F.t += dt; if (F.t < .4) return; F.t = 0; const pousse = F.pousse; F.pousse = false;
+    const e = this.enferme(J); if (!e || this.L.souffles.some(s => !s.off && Math.hypot(s.x - J.x, s.z - J.z) < 3)) { F.n = 0; if (J.sol && this.ts > .3) F.libre = { x: J.x, y: J.y, z: J.z }; return; }
+    if (!F.n || Math.hypot(J.x - F.x, J.z - F.z) > 2.2 || Math.abs(J.y - F.y) > 5) { F.n = 0; F.x = J.x; F.y = J.y; F.z = J.z; F.cap = 0; F.der = null; } if (pousse) { F.n++; const c = J.cy + Math.atan2(C.mx, -C.mz); if (F.der !== null) F.cap += Math.abs(angDiff(c, F.der)); F.der = c; } if (F.n < (e > 1 ? 6 : 10) || (e < 2 && F.cap < 2) || !F.libre) return; F.n = 0; const s = F.libre; G.fx.gerbe(J.x, J.y + .8, J.z, 30, 5, [1.4, 2.4, 2.6], { vie: .6, s0: .12 }); this.J0(); J.x = s.x; J.y = s.y + .1; J.z = s.z; J.vx = J.vy = J.vz = 0; J.ly = J.y; J.inv = 1; this.sur = { ...s }; G.fx.gerbe(J.x, J.y + .8, J.z, 40, 6, [1.4, 2.4, 2.6], { vie: .8, s0: .12, haut: 2 }); bruit('bulle_eclate', J.x, J.z, .9, 1.1); G.vibre(.3, .3, 150);
+  },
+});
