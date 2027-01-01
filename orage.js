@@ -12,11 +12,11 @@ if(ouv.w>.1&&iC.z<1.5){vec3 d=P-ouv.xyz;d.y*=.7;float l=max(length(d),.01),f=max
 n=N;w=P;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
       fragmentShader: `uniform float t;uniform vec4 ouv;varying vec3 n,w,pl;varying vec4 c,z;${BRUIT_F}${BRUME}
 void main(){vec3 V=cameraPosition-w;float d=length(V),tr=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));V/=d;
-if(z.z>1.5){float a=z.w;if(c.g>a*7.)discard;if(a>.32&&fract(a*9.)<.38)discard;gl_FragColor=vec4(mix(vec3(3.4,3.1,4.6),vec3(1.5,1.,3.4),smoothstep(.2,1.,a)),1.);return;}
-if(tr>smoothstep(4.,15.,d))discard;
+if(z.z>1.5){float a=z.w;if(c.g>a*7.)discard;if(a>.6&&tr<(a-.6)*2.5)discard;gl_FragColor=vec4(mix(vec3(3.4,3.1,4.6),vec3(1.5,1.,3.4),smoothstep(.2,1.,a)),1.);return;}
+if(tr>smoothstep(2.5,8.,d))discard;
 if(z.z>.5){if(z.y>.02)discard;float p=step(.5,c.b);gl_FragColor=vec4(mix(vec3(.10,.05,.14),vec3(2.9,2.0,.55)*(.72+.5*z.x+.10*sin(t*5.+pl.x)),p),1.);return;}
 vec3 N=normalize(n),pq=pl*.85+vec3(0.,-t*.14,t*.05);float b=br(pq),b2=br(pl*2.3+vec3(t*.10,-t*.22,0.)),pr=1.-smoothstep(14.,48.,d),b3=pr>0.?br(pl*4.6+vec3(t*.2,-t*.3,0.)):.5,f=b*.62+b2*.38+(b3-.5)*.42*pr;N=normalize(N-.95*smoothstep(150.,40.,d)*vec3(br(pq+vec3(.35,0.,0.))-b,br(pq+vec3(0.,.35,0.))-b,br(pq+vec3(0.,0.,.35))-b)*1.35-pr*.55*vec3(br(pl*4.6+vec3(t*.2+.4,-t*.3,0.))-b3,br(pl*4.6+vec3(t*.2,-t*.3+.4,0.))-b3,0.));float nv=max(0.,dot(N,V));
-float bo=nv-(.37*(1.-smoothstep(25.,120.,d)*.55))*(b2*.8+b*.35+(b3-.35)*.5*pr);if(bo<.13*tr-.02)discard;if(z.y>0.&&f<z.y*1.15-.08+.1*tr)discard;
+float bo=nv-(.37*(1.-smoothstep(25.,120.,d)*.55))*(b2*.8+b*.35+(b3-.35)*.5*pr);vec3 ng=normalize(cross(dFdx(w),dFdy(w)));bo+=.6*smoothstep(.28,.55,abs(dot(ng,V)));if(bo<.13*tr-.02)discard;if(z.y>0.&&f<z.y*1.15-.08+.1*tr)discard;
 float h=clamp(c.g+(f-.5)*.30,0.,1.),l=dot(N,normalize(vec3(.45,.75,.35)))*.5+.5+(f-.5)*.42,e=smoothstep(.36,.64,l),e2=smoothstep(.62,.84,l);
 vec3 B=mix(vec3(.075,.055,.16),vec3(.20,.145,.35),smoothstep(0.,.45,h)),H=mix(vec3(.185,.14,.34),vec3(.47,.36,.69),smoothstep(.2,.9,h)),C=mix(B,H,e);C=mix(C,vec3(.30,.22,.47),smoothstep(.50,.74,f)*(1.-h)*.75);C=mix(C,vec3(.98,.80,.98),e2*smoothstep(.35,.9,h)*.85);C*=mix(.62,1.05,c.a);
 C+=vec3(.40,.20,.34)*pow(1.-nv,3.)*(.3+.7*h);C+=vec3(1.15,.95,2.1)*z.x*(.25+.75*smoothstep(.35,.75,f))*(1.25-h*.7);C=mix(C,fc*.92,br2(d));gl_FragColor=vec4(C,1.);}` });

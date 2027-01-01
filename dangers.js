@@ -11,7 +11,7 @@ class Zones {
       fragmentShader: `varying vec2 w,k;uniform float t;uniform int n;uniform vec4 Z[${M}],Y[${M}];float un(float a,float b,float s){float h=max(0.,s-abs(a-b))/s;return min(a,b)-h*h*s*.25;}
 void main(){int me=int(k.x+.5),own=-1;float y=Y[me].x,bd=1e5,D=1e5,F=1e5,al=0.,dd=0.,pl=0.;for(int i=0;i<${M};i++){if(i>=n)break;if(abs(Y[i].x-y)>.5)continue;float l=length(w-Z[i].xy),d=l-Z[i].z*Y[i].w;if(d<bd){bd=d;own=i;}D=un(D,d,.5);F=un(F,l-Z[i].z*Y[i].w*Z[i].w,.45);if(d<.1){al=max(al,Y[i].y);dd=max(dd,Y[i].z);pl=max(pl,Z[i].w);}}
 if(own!=me||D>.06)discard;float e=max(fwidth(D),.004),L=.085+e*.6,bord=smoothstep(e,-e,D)*smoothstep(-L-e,-L+e,D),clair=smoothstep(-L-e,-L+e,D+.0)*0.+smoothstep(-L*1.55-e,-L*1.55+e,D)*smoothstep(-L+e,-L-e,D),in_=smoothstep(e,-e,D);
-float f=smoothstep(.03,-.03,F)*in_,fb=smoothstep(.10,.0,abs(F+.05))*in_*step(.04,pl)*(1.-smoothstep(.9,1.,pl)),fin=smoothstep(.80,1.,pl),bat=.5+.5*sin(t*(13.+12.*fin));
+float f=smoothstep(.03,-.03,F)*in_,fb=smoothstep(.10,.0,abs(F+.05))*in_*step(.04,pl)*(1.-smoothstep(.9,1.,pl)),fin=smoothstep(.80,1.,pl),bat=.5+.5*sin(t*13.);
 vec3 C=vec3(2.05,.20,.13);float a=in_*(.24+.10*dd*bat);vec3 c=C*.9*a;a=mix(a,.60+.16*fin,f);c=mix(c,mix(C,vec3(2.5,.75,.25),fin*bat*.7)*(.60+.16*fin),f);c=mix(c,vec3(2.3,1.15,.55)*.8,fb*.8);a=mix(a,.85,fb*.8);c=mix(c,vec3(1.35,1.16,.92)*.8,clair);a=mix(a,.8,clair);c=mix(c,C*(1.+.25*dd*bat),bord);a=mix(a,1.,bord);gl_FragColor=vec4(c,a)*al*k.y;}` }));
     this.m.frustumCulled = false; this.m.renderOrder = 3; sc.add(this.m); this.L = [];
   }

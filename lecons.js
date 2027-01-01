@@ -7,8 +7,8 @@ const Lecons = {
     ['saut', ['saut', 'Croix', 'Flèche'], 'deux fois, pour sauter plus haut', () => G.J.sol && !Lecons.duel() && !G.J.rail, () => G.J.sauts === 2],
     ['tir', ['Clic', 'R2', 'Viseur'], 'maintenu, pour tirer', () => Lecons.duel(), m => C.tir && (m.t = (m.t || 0) + 1) > 24],
     ['dash', ['dash', 'Rond', 'Double flèche'], 'pour esquiver : rien ne te touche pendant l’élan', () => !G.J.rail, () => G.J.dash > 0],
-    ['purge', ['purge', 'Triangle', 'Flèche ronde'], 'dans la zone verte, pour une purge parfaite', () => { const a = G.armes.A.percolateur; return G.armes.sel === 'percolateur' && a.chaleur > .6 && !(G.carte && G.carte.proche); }, m => { const a = G.armes.A.percolateur.chaleur, f = m.c > .5 && a < .1; m.c = a; return f; }],
-    ['queue', ['Clic droit', 'Carré', 'Vagues'], 'pour un coup de queue, de tout près', () => Lecons.duel(9), () => G.J.coup > 0],
+    ['purge', ['purge', 'Triangle', 'Vapeur'], 'dans la zone verte, pour une purge parfaite', () => { const a = G.armes.A.percolateur; return G.armes.sel === 'percolateur' && a.chaleur > .6 && !(G.carte && G.carte.proche); }, m => { const a = G.armes.A.percolateur.chaleur, f = m.c > .5 && a < .1; m.c = a; return f; }],
+    ['queue', ['Clic droit', 'Carré', 'Flèche ronde'], 'pour un coup de queue, de tout près', () => Lecons.duel(9), () => G.J.coup > 0],
     ['arme', ['1 à 6', 'Croix directionnelle', 'Icône de l’arme'], 'pour changer d’arme', () => Lecons.duel() && ORDRE.filter(k => G.armes.A[k].eu).length > 1, m => { const s = G.armes.sel, f = m.s !== undefined && m.s !== s; m.s = s; return f; }],
     ['plan', ['plan', 'Options', 'Pause'], 'pour ouvrir le plan du monde', () => G.carte && G.carte.S.etape >= 2 && !Lecons.duel(24) && !G.carte.proche, () => Lecons.plan],
     ['roue', ['roue', 'L1 ou R1', ''], 'maintenu, pour la roue des armes', () => !G.tactile && ORDRE.filter(k => G.armes.A[k].eu).length > 2 && !Lecons.duel(14), () => Roue.on]

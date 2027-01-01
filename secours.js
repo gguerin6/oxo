@@ -8,12 +8,20 @@ const Partie = {
   refus: false, repris: 0, perdu: false, autre: false, tb: 0, et: null, dit: false,
   brut(k) { try { return localStorage.getItem('cuve-' + k); } catch (e) { return null; } },
   pose(k, t) { try { localStorage.setItem('cuve-' + k, t); return true; } catch (e) { return false; } },
-  lis(t) { try { const m = JSON.parse(t); return this.valide(m) ? m : null; } catch (e) { return null; } },
+  lis(t) { try { const m = this.borne(JSON.parse(t)); return this.valide(m) ? m : null; } catch (e) { return null; } },
   valide(m) {
     const o = v => !!v && typeof v === 'object', a = m && m.a, S = m && m.S; if (!o(a) || !o(S) || !o(a.plus) || !nombre(a.perles) || !Array.isArray(a.armes) || !a.armes.length || a.armes.length > ORDRE.length) return false;
     if (!a.armes.every(v => Array.isArray(v) && v.length >= 5 && v.slice(1, 5).every(nombre))) return false; const si = (v, f) => v === undefined || f(v); return !S.v2 || (nombre(S.etape) && si(S.vannes, o) && si(S.bulbes, Array.isArray) && si(S.bobines, Array.isArray)); // les parties d'avant n'ont pas tous les champs
   },
-  copie(k) { try { const c = JSON.parse(this.brut(k)); return c && this.valide(c.m) ? c : null; } catch (e) { return null; } },
+  // une partie abîmée ou un code bricolé ne doit jamais empêcher le jeu de démarrer : chaque champ revient à une valeur possible
+  borne(m) {
+    const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), ent = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0)), a = m && m.a, S = m && m.S; if (!obj(a) || !obj(S)) return m;
+    if (!Object.hasOwn(DIFFS, a.diff)) a.diff = 'normal'; if (nombre(a.perles)) a.perles = ent(a.perles, 0, 1e7); if (Array.isArray(a.armes)) for (const v of a.armes) if (Array.isArray(v) && nombre(v[1])) v[1] = ent(v[1], 0, 2);
+    if (obj(a.plus)) { const p = a.plus; for (const k in PLUS) if (k in p && Array.isArray(PLUS[k].prix)) p[k] = ent(p[k], 0, PLUS[k].prix.length); for (const k of ['tro', 'cor']) if (k in p) p[k] = ent(p[k], 0, 6); for (const k of ['rec', 'cha']) if (k in p) p[k] = Array.isArray(p[k]) ? p[k].filter(q => typeof q === 'string' && (k === 'rec' ? Object.hasOwn(RECETTES, q) : Object.hasOwn(CHAPEAUX, q))) : []; if (p.tete && !Object.hasOwn(CHAPEAUX, p.tete)) p.tete = ''; }
+    if ('ep' in S) S.ep = ent(S.ep, 1, 999); if ('etape' in S) S.etape = ent(S.etape, 0, 6); for (const k of ['vannes', 'crevettes', 'coffres', 'camps', 'vus', 'merv', 'pepins', 'ouv', 'foire', 'bancs', 'bv', 'dit', 'q', 'fant']) if (k in S && S[k] !== null && !obj(S[k])) delete S[k]; for (const k of ['crevettes', 'coffres', 'camps', 'vus']) if (S[k] === null) S[k] = {};
+    if (obj(S.q)) for (const k of ['s', 'b', 'f', 'wt', 'w']) if (k in S.q && !Array.isArray(S.q[k])) delete S.q[k]; if (obj(S.fant) && !(Array.isArray(S.fant.t) && Array.isArray(S.fant.p))) delete S.fant; return m;
+  },
+  copie(k) { try { const c = JSON.parse(this.brut(k)); return c && this.valide(this.borne(c.m)) ? c : null; } catch (e) { return null; } },
   // une partie illisible n'est jamais écrasée sans essayer la copie de secours
   lit(d) {
     const t = this.brut('monde'); if (!t || t === 'null') return d; const m = this.lis(t); if (m) return m; if (this.brut('mondeX') !== t) this.pose('mondeX', t);
@@ -24,12 +32,12 @@ const Partie = {
     const n = Date.now(); if (n - this.tb > 120000 || m.S.etape !== this.et) { const t = this.brut('monde'), av = t && this.lis(t); if (av) this.pose('mondeB', JSON.stringify({ t: n, m: av })); this.tb = n; this.et = m.S.etape; }
     const ok = this.pose('monde', JSON.stringify(m)); if (ok) { this.refus = false; if (!this.garde) { this.garde = true; const s = navigator.storage; if (s && s.persist && !/Firefox/.test(navigator.userAgent)) try { s.persist().catch(() => { }); } catch (e) { } } } else this.refuse(); return ok;
   },
-  refuse() { this.refus = true; if (!this.dit && G.etat === 'jeu') { this.dit = true; G.annonce('Partie non enregistrée', 'Ton navigateur bloque la sauvegarde. Copie ta partie : Pause, Réglages, Ma partie', 7); bruit('refus'); } },
+  refuse() { this.refus = true; if (!this.dit && G.etat === 'jeu') { this.dit = true; G.annonce('Partie non enregistrée', 'Ton navigateur bloque la sauvegarde. Copie ta partie : Pause, Réglages, Confort, Ma partie', 7); bruit('refus'); } },
   // ---- le code : OXO1.<partie>.<contrôle>, à copier ou à garder dans un fichier ----
   somme(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); },
   code(m) { const o = new TextEncoder().encode(JSON.stringify(m)); let s = ''; for (const c of o) s += String.fromCharCode(c); s = btoa(s); return `OXO1.${s}.${this.somme(s)}`; },
-  propre(v, n = 0) { if (n > 6) return null; if (v === null || typeof v === 'boolean') return v; if (typeof v === 'number') return isFinite(v) ? v : 0; if (typeof v === 'string') return v.replace(/[<>&"`]/g, '').slice(0, 60); if (Array.isArray(v)) return v.slice(0, 200).map(x => this.propre(x, n + 1)); if (typeof v !== 'object') return null; const r = {}; for (const k of Object.keys(v).slice(0, 400)) if (/^[\w.\-]{1,40}$/.test(k) && k !== '__proto__') r[k] = this.propre(v[k], n + 1); return r; },
-  decode(t) { const r = /OXO1\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)/, x = /OXO1\.([A-Za-z0-9+/=\s]+)\.([a-z0-9]+)/.exec(String(t)), q = [x && [0, x[1].replace(/\s+/g, ''), x[2]], r.exec(String(t).replace(/\s+/g, ''))].find(q => q && this.somme(q[1]) === q[2]); if (!q) return null; try { const m = this.propre(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q[1]), c => c.charCodeAt(0))))); return this.valide(m) ? m : null; } catch (e) { return null; } },
+  propre(v, n = 0) { if (n > 6) return null; if (v === null || typeof v === 'boolean') return v; if (typeof v === 'number') return isFinite(v) ? v : 0; if (typeof v === 'string') return v.replace(/[<>&"`]/g, '').slice(0, 60); if (Array.isArray(v)) return v.slice(0, 900).map(x => this.propre(x, n + 1)); if (typeof v !== 'object') return null; const r = {}; for (const k of Object.keys(v).slice(0, 400)) if (/^[\w.,\-]{1,40}$/.test(k) && k !== '__proto__') r[k] = this.propre(v[k], n + 1); return r; },
+  decode(t) { const r = /OXO1\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)/, x = /OXO1\.([A-Za-z0-9+/=\s]+)\.([a-z0-9]+)/.exec(String(t)), q = [x && [0, x[1].replace(/\s+/g, ''), x[2]], r.exec(String(t).replace(/\s+/g, ''))].find(q => q && this.somme(q[1]) === q[2]); if (!q) return null; try { const m = this.borne(this.propre(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q[1]), c => c.charCodeAt(0)))))); return this.valide(m) ? m : null; } catch (e) { return null; } },
   etapes(S) { const q = S.vannes || {}; return (q.jardin ? 1 : 0) + (q.buanderie && S.grappin ? 1 : 0) + (S.canard ? 1 : 0) + (S.bulle ? 1 : 0) + (q.phare ? 1 : 0) + (S.etape >= 5 ? 1 : 0); },
   resume(m) { const n = this.etapes(m.S); return `${m.a.perles} perles, ${n} étape${n > 1 ? 's' : ''} sur 6`; },
   age(t) { const s = Math.max(0, (Date.now() - t) / 1000); return s < 90 ? 'il y a une minute' : s < 5400 ? `il y a ${Math.round(s / 60)} minutes` : s < 129600 ? `il y a ${Math.round(s / 3600)} h` : `il y a ${Math.round(s / 86400)} jours`; },
@@ -41,7 +49,7 @@ const Partie = {
 {
   const lit0 = LOC.lit; LOC.lit = (k, d) => k === 'monde' ? Partie.lit(d) : lit0(k, d); LOC.ecrit = (k, v) => k === 'monde' && v ? Partie.ecrit(v) : Partie.pose(k, JSON.stringify(v));
   const e0 = Confort.enregistre; Confort.enregistre = function () { if (!Partie.refus && !Partie.autre) e0.call(this); };
-  const t0 = titre; titre = function () { t0(); Partie.autre = false; Partie.message(!Partie.pose('essai', '1') ? 'Ton navigateur bloque la sauvegarde : ta partie sera perdue à la fermeture. Garde ton code dans Réglages, Ma partie.' : Partie.repris ? `Ta partie était abîmée : voici la copie de secours, faite ${Partie.age(Partie.repris)}.` : Partie.perdu ? 'Ta partie enregistrée est illisible. Si tu as gardé son code, retrouve-la dans Réglages, Ma partie.' : ''); };
+  const t0 = titre; titre = function () { t0(); Partie.autre = false; Partie.message(!Partie.pose('essai', '1') ? 'Ton navigateur bloque la sauvegarde : ta partie sera perdue à la fermeture. Garde ton code dans Réglages, Confort, Ma partie.' : Partie.repris ? `Ta partie était abîmée : voici la copie de secours, faite ${Partie.age(Partie.repris)}.` : Partie.perdu ? 'Ta partie enregistrée est illisible. Si tu as gardé son code, retrouve-la dans Réglages, Confort, Ma partie.' : ''); };
   // commencer une nouvelle partie garde l'ancienne sous la main ; une partie qui refuse de s'ouvrir passe la main à sa copie
   const n0 = Vadrouille.prototype.entre; Vadrouille.prototype.entre = function (reprise, mem) {
     if (!mem) Partie.autre = false; // on vient de relire la partie : c'est cet onglet qui joue
@@ -91,7 +99,7 @@ const Panne = {
   },
   ecran(t, doux) { if (this.on) return; this.on = true; try { Son.tais(); Son.etouffe(1); } catch (e) { } document.exitPointerLock && document.exitPointerLock(); const B = [['Reprendre', recharge]]; if (!doux) B.push(['Copier le détail', async b => { const s = this.L.join('\n\n'); try { await navigator.clipboard.writeText(s); b.textContent = 'Détail copié'; } catch (e) { b.textContent = 'Copie bloquée'; } }]); ecranPanne(t, B); },
   // la manette marche aussi sur cet écran
-  manette() { let p = null; try { p = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(q => q && q.connected); } catch (e) { } const a = !!(p && p.buttons[0] && p.buttons[0].pressed), lr = p ? [14, 15, 12, 13].some(i => p.buttons[i] && p.buttons[i].pressed) : false, L = $$('#charge .rang button'); if (!L.length) return; const i = L.indexOf(document.activeElement); if (lr && !this.lr) L[(i + 1) % L.length].focus(); if (a && !this.a) (L[i] || L[0]).click(); this.a = a; this.lr = lr; }
+  manette() { let p = null; try { p = PADS()[0]; } catch (e) { } const a = !!(p && p.buttons[0] && p.buttons[0].pressed), lr = p ? [14, 15, 12, 13].some(i => p.buttons[i] && p.buttons[i].pressed) : false, L = $$('#charge .rang button'); if (!L.length) return; const i = L.indexOf(document.activeElement); if (lr && !this.lr) L[(i + 1) % L.length].focus(); if (a && !this.a) (L[i] || L[0]).click(); this.a = a; this.lr = lr; }
 };
 {
   const b0 = boucle; boucle = function (t) { if (Panne.on) { requestAnimationFrame(boucle); Panne.manette(); return; } try { b0(t); if (!G.manuel) Panne.sain(); } catch (e) { Panne.frappe(e); } };

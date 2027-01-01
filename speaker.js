@@ -22,3 +22,5 @@ const Speaker = (() => {
   { const c0 = Vest.choisit; Vest.choisit = function (k, muet, vise) { const av = G.plus.tete; c0.call(this, k, muet, vise); if (k && !muet && !vise && G.plus.tete === k && av !== k) G.oxo.dit('chapeau', .6, 6); }; }
   return { dit, get parle() { const l = Son.lecture; return !!Son.parle && (t - pris < .6 || !!(l && l.qui !== 'Oxo' && !(G.carte && G.carte.dial))); } };
 })();
+// Sous-titres des réactions (Oxo, le Speaker), à cocher dans Confort
+{ const e = document.createElement('p'), p0 = Son.parole; let fin = 0; e.id = 'stitre'; $('#hud').append(e); Son.parole = function (t, qui) { const ok = p0.apply(this, arguments); if (ok && OPT.sousTitres && !(G.carte && G.carte.dial) && G.etat === 'jeu') { e.textContent = lie(`${qui} : ${t}`); e.classList.add('la'); fin = temps.value + Math.max(2.5, t.length * .065); } return ok; }; const m0 = HUD.maj; HUD.maj = function (dt) { m0.call(this, dt); if (fin && (temps.value > fin || (G.carte && G.carte.dial))) { fin = 0; e.classList.remove('la'); } }; }

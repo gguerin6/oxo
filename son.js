@@ -25,7 +25,7 @@
   var ETATS = { arene: ['arene'], boss: ['boss'], menu: ['salon', { fond: 1, melodie: 1 }], boutique: ['salon', { fond: 1, melodie: .5 }], fin: ['salon', { fond: .6, melodie: 0 }] };
 
   var ctx = null, N = {}, buf = {}, tete = {}, variantes = {}, dernier = {}, derniereVar = {}, voix = [], boucles = {}, promesse = null, pret = false;
-  var volVoix = 1, muet = false, vol = 1, etouf = 0, mus = null, avant = null, voulu = null, intens = 1;
+  var volVoix = 1, vMus = 1, vEff = 1, muet = false, vol = 1, etouf = 0, mus = null, avant = null, voulu = null, intens = 1;
   try { muet = localStorage.getItem('cuve.muet') === '1'; } catch (e) { }
 
   function nb(x, d) { x = +x; return isFinite(x) ? x : d; }
@@ -47,8 +47,8 @@
     lim.connect(gain(Math.pow(10, .6 * seuil * (1 - 1 / ratio) / 20), quart)); // annule le gain de rattrapage imposé par la norme
     N.somme = gain(1, lim);
     N.filtre = ctx.createBiquadFilter(); N.filtre.type = 'lowpass'; N.filtre.Q.value = .5; N.filtre.frequency.value = freqEtouffe(); N.filtre.connect(N.somme);
-    N.effets = gain(1, N.filtre); N.sec = gain(1, N.somme);
-    N.volMus = gain(1, N.filtre); N.parle = gain(1, N.volMus); N.creux = gain(1, N.parle);
+    N.effets = gain(vEff, N.filtre); N.sec = gain(1, N.somme);
+    N.volMus = gain(vMus, N.filtre); N.parle = gain(1, N.volMus); N.creux = gain(1, N.parle);
   }
   function freqEtouffe() { var hi = Math.min(20000, (ctx.sampleRate || 48000) * .49); return hi * Math.pow(420 / hi, etouf); }
 
@@ -125,7 +125,8 @@
     } catch (e) { return false; }
   }
   // ------------------------------------------------------------------ répliques parlées (window.VOIX : texte -> mp3 en base64)
-  var TON = { }, dite = null, tour2 = 0;
+  var TON = { }, dite = null, tour2 = 0, prets = {}, rang = []; // répliques décodées : on garde les 40 dernières, le reste se redécode
+  function range2(t, b) { if (!prets[t]) { rang.push(t); if (rang.length > 40) delete prets[rang.shift()]; } prets[t] = b; }
   function lecture() { return dite && dite.s.buffer ? { b: dite.s.buffer, qui: dite.qui, t: (ctx.currentTime - dite.t0 - (ctx.outputLatency || ctx.baseLatency || 0)) * dite.v } : null; } // où en est la voix, pour les lèvres
   function tais() { tour2++; if (!dite) return; var w = dite; dite = null; w.s.onended = null; try { cible(w.g.gain, 0, ctx.currentTime, .02); w.s.stop(ctx.currentTime + .1); N.parle.gain.setTargetAtTime(1, ctx.currentTime, .25); } catch (e) { } }
   function egalise(b) { // toutes les voix à la même force : on égalise l'énergie des passages parlés, sans dépasser la crête
@@ -133,9 +134,9 @@
     for (i = 0; i < E.length; i++) if (E[i] > m * .01) { c += E[i]; n++; } return b.niv = Math.min(3, Math.max(.6, .1 / Math.sqrt(c / (n || 1) + 1e-9)), .95 / (pic || 1));
   }
   function parole(texte, qui, fin, fond) { // renvoie faux si la réplique n'existe pas ou si le son est indisponible
-    tais(); var v = window.VOIX && window.VOIX[texte]; if (!v || !ctx || ctx.state !== 'running') return false; var moi = tour2;
-    var pars = function (b) { if (!b || moi !== tour2) return; try { window.VOIX[texte] = b; var s = ctx.createBufferSource(), g = gain(1.25 * volVoix * egalise(b), N.sec); s.buffer = b; s.playbackRate.value = TON[qui] || 1; s.connect(g); dite = { s: s, g: g, qui: qui, v: TON[qui] || 1, t0: ctx.currentTime }; N.parle.gain.setTargetAtTime(fond || .38, ctx.currentTime, .12); s.onended = function () { if (moi === tour2) { tais(); fin && fin(); } }; s.start(); } catch (e) { } };
-    if (typeof v !== 'string') pars(v); else try { var p = ctx.decodeAudioData(octets(v), pars, function () { }); if (p && p.catch) p.catch(function () { }); } catch (e) { return false; } return true;
+    tais(); var v = prets[texte] || window.VOIX && window.VOIX[texte]; if (!v || !ctx || ctx.state !== 'running') return false; var moi = tour2;
+    var pars = function (b) { if (!b || moi !== tour2) return; try { range2(texte, b); var s = ctx.createBufferSource(), g = gain(1.25 * volVoix * egalise(b), N.sec); s.buffer = b; s.playbackRate.value = TON[qui] || 1; s.connect(g); dite = { s: s, g: g, qui: qui, v: TON[qui] || 1, t0: ctx.currentTime }; N.parle.gain.setTargetAtTime(fond || .38, ctx.currentTime, .12); s.onended = function () { if (moi === tour2) { tais(); fin && fin(); } }; s.start(); } catch (e) { } };
+    if (typeof v !== 'string') pars(v); else try { var p = ctx.decodeAudioData(octets(v), pars, function () { if (moi === tour2) { tais(); fin && fin(); } }); if (p && p.catch) p.catch(function () { }); } catch (e) { return false; } return true;
   }
   function retire(w) { var i = voix.indexOf(w); if (i >= 0) voix.splice(i, 1); try { w.g.disconnect(); if (w.pa) w.pa.disconnect(); } catch (e) { } }
   function coupe(w, t) { var i = voix.indexOf(w); if (i >= 0) voix.splice(i, 1); try { cible(w.g.gain, 0, t, .006); w.s.stop(t + .04); } catch (e) { } }
@@ -220,7 +221,7 @@
     parole: parole, tais: tais, get lecture() { return lecture(); }, get parle() { return !!dite; },
     init: init, joue: joue, boucle: boucle, gele: gele, musique: musique, battement: battement, etouffe: etouffe, bascule: bascule, volume: volume,
     volumeVoix: function (v) { volVoix = borne(nb(v, 1), 0, 1.5); if (dite && ctx) cible(dite.g.gain, 1.25 * volVoix, ctx.currentTime, .05); },
-    volumeMusique: function (v) { if (ctx) cible(N.volMus.gain, borne(nb(v, 1), 0, 1.5), ctx.currentTime, .05); }, volumeEffets: function (v) { if (ctx) { v = borne(nb(v, 1), 0, 1.5); cible(N.effets.gain, v, ctx.currentTime, .05); } },
+    volumeMusique: function (v) { vMus = borne(nb(v, 1), 0, 1.5); if (ctx) cible(N.volMus.gain, vMus, ctx.currentTime, .05); }, volumeEffets: function (v) { vEff = borne(nb(v, 1), 0, 1.5); if (ctx) cible(N.effets.gain, vEff, ctx.currentTime, .05); },
     get muet() { return muet; }, get pret() { return pret; }, get contexte() { return ctx; }, get voix() { return voix.length; }
   };
 })();
