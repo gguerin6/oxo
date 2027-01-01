@@ -1,7 +1,7 @@
 /* La fête foraine de Port-Siphon : stand de tir, tape-navets, cloche de force, manège et son pompon.
    FOIRE : [genre, x, y, z, angle] par île, cherché avec terrain() dans bot.js. Modèles : blender/foire.py. */
 window.FOIRE = {
-  port: [['manege', 0, 0, 16, 0], ['stand', 26.5, 0, -8.5, -.82], ['cloche', 11.4, 0, 37.6, -.5], ['vestiaire', 7.5, 0, 33, .12]],
+  port: [['manege', 0, 0, 16, 0], ['stand', 26.5, 0, -8.5, -.82], ['cloche', 11.4, 0, 37.6, -.5], ['vestiaire', 7.5, 0, 33, .12], ['enseigne', 31.45, 11.2, 15.84, -1.361]],
   jardin: [['navets', -133.1, 2, -4.2, .13]],
   canards: [['stand', 101.9, 0, 118.9, -.43], ['cloche', 82.4, 0, 94.9, -.81]] };
 const JEUX = {
@@ -9,7 +9,7 @@ const JEUX = {
   navets: { t: 'Tape-navets', s: 'À coups de queue !', d: 30, p: [10, 17, 25], n: ['navet', 'navets'] } };
 const AIR = [0, 4, 7, 12, 7, 4, 2, 5, 9, 14, 9, 5, -1, 5, 7, 11, 7, 5, 0, 4, 7, 12, 16, 12, 9, 5, 2, 7, 5, 2, 4, 0, -5, 0, 4, 7]; // valse du manège, en demi-tons
 class Foire {
-  static libre(k, x, z) { return !(FOIRE[k] || []).some(([g, X, , Z]) => Math.hypot(X - x, Z - z) < { manege: 8.2, stand: 5.2, navets: 5.2, cloche: 5, vestiaire: 4.4 }[g]); } // le mobilier s'écarte
+  static libre(k, x, z) { return !(FOIRE[k] || []).some(([g, X, , Z]) => Math.hypot(X - x, Z - z) < { manege: 8.2, stand: 5.2, navets: 5.2, cloche: 5, vestiaire: 4.4, enseigne: 0 }[g]); } // le mobilier s'écarte
   constructor(c) {
     this.c = c; this.A = []; this.jeu = null; this.cib = []; this.nav = []; const T = c.T;
     for (const k in FOIRE) if (c.I[k]) for (const [g, x, y, z, a] of FOIRE[k]) {
@@ -43,7 +43,7 @@ class Foire {
   tourne(dt) { for (const o of this.A) if (o.g === 'manege') { const J = G.J; o.pr = Math.hypot(J.x - o.x, J.z - o.z); o.an.avance(dt); o.d.yaw = o.a + TAU * (o.an.t % 1); for (let i = 0; i < 8; i++) { const u = o.d.yaw + TAU * i / 8; o.mont[i].x = o.x + 3.3 * Math.cos(u); o.mont[i].z = o.z - 3.3 * Math.sin(u); } } }
   avance(dt) {
     const J = G.J, c = this.c, S = c.S.foire; for (const o of this.A) {
-      const d = Math.hypot(J.x - o.x, J.z - o.z); o.ct -= dt; if (d > 60) continue; if (o.g !== 'manege') o.an.avance(dt);
+      const d = Math.hypot(J.x - o.x, J.z - o.z); o.ct -= dt; if (o.g === 'enseigne') { if (d < 135) { o.an.joue(Echoppe.peut ? 'appel' : 'repos'); o.an.avance(dt); } continue; } if (d > 60) continue; if (o.g !== 'manege') o.an.avance(dt);
       if (d > 26) o.vu = 0;
       if (o.g === 'vestiaire') { if (o.an.c.nom === 'ouvre' && o.an.fini) o.an.joue('repos'); } else if (o.g === 'cloche') { if (d < 6 && !o.vu && !c.dial && !this.jeu && !G.M.length) { o.vu = 1; G.annonce('Cloche de force', 'Coup de queue sur le champignon quand la flèche est en haut', 3); } if (o.rt > 0 && (o.rt -= dt) <= 0) { if (o.res === 3) { const neuf = !S.cloche; S.cloche++; const g = neuf ? 60 : 12; G.perles += g; HUD.perles(); bruit('defi_reussi', o.x, o.z, 1, 1.2); bruit('disque_ricoche', o.x, o.z, 1, .8); bruit('perle', null, 0, 1, .6); G.annonce('Ding !', `${g} perles pour toi`, 2); G.fx.gerbe(o.x, o.y + 7.4, o.z, 80, 11, [5, 3.4, .8], { vie: 1.1, s0: .14 }); G.oxo && G.oxo.dit('gagne', .6, 25); if (neuf) c.sauve(); } else { bruit('refus', o.x, o.z, .7); G.annonce(o.res === 2 ? 'Presque !' : 'Trop tôt', 'Vise le moment où la flèche touche le haut', 1.6); } } if (o.an.fini) o.an.joue('repos'); }
       else if (o.g === 'manege') {
@@ -64,7 +64,7 @@ class Foire {
   }
   cibles() { const J = G.J; for (const o of this.A) if (o.cib && Math.hypot(o.x - J.x, o.z - J.z) < 20) G.cibles.push({ e: o.cib, x: o.cib.x, y: o.cib.y, z: o.cib.z, r: .5, prio: -9 }); if (!this.jeu) return; for (const q of this.cib) if (!q.fini && q.h > .5) G.cibles.push({ e: q, x: q.x, y: q.y + .25, z: q.z, r: .44, prio: q.or ? .3 : .15 }); for (const q of this.nav) if (!q.fini && q.h > .3) G.cibles.push({ e: q, x: q.x, y: q.y, z: q.z, r: -.9, prio: -9 }); }
   dessine(vu, T) {
-    for (const o of this.A) if (vu(o, { manege: 120, cloche: 70, stand: 85, navets: 60, vestiaire: 75 }[o.g])) T['fo_' + o.g].pose(o.x, o.y - .02, o.z, o.a, o.an, { eclat: this.jeu && this.jeu.o === o ? 1.7 : 1.25 });
+    for (const o of this.A) if (vu(o, { manege: 120, cloche: 70, stand: 85, navets: 60, vestiaire: 75, enseigne: 135 }[o.g])) T['fo_' + o.g].pose(o.x, o.y - .02, o.z, o.a, o.an, { eclat: this.jeu && this.jeu.o === o ? 1.7 : 1.25 });
     const j = this.jeu; if (!j) return; const o = j.o; for (const q of this.cib) T.fo_cible.pose(q.x, q.y - .44 + .10, q.z, o.a + (q.s > 0 ? PI : 0), q.an, { sx: .8, sy: .8, sz: .8, flash: q.or ? .35 : 0, coul: [3, 1.8, .3], eclat: 1.2 }); for (const q of this.nav) { const s = q.fini && q.t > .3 ? borne((.55 - q.t) * 4) + .01 : 1; T.fo_navet.pose(q.x, o.y + .3 - 1.15 * (1 - q.h), q.z, Math.atan2(G.J.x - q.x, G.J.z - q.z), q.an, { sx: s, sy: s, sz: s, flash: q.or ? .4 : 0, coul: [3, 1.9, .3] }); }
   }
 }
